@@ -1,6 +1,6 @@
 /** An auth redirect is a page navigation, never tracker JSON. */
 export class SignInRequiredError extends Error {
-  constructor(message = 'Please sign in with the ChatGPT account that owns this tracker.') {
+  constructor(message = 'Please sign in to your Life OS account again.') {
     super(message);
     this.name = 'SignInRequiredError';
   }

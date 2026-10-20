@@ -1,15 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
-import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
 import {loadStudyModel} from './load-study-model.mjs';
-const modulePath=new URL(`../lib/.life-only-${process.pid}.mjs`,import.meta.url);
-writeFileSync(modulePath,ts.transpile(readFileSync(new URL('../lib/life.ts',import.meta.url),'utf8'),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}));
-const {calendarDays,moveCalendar,timerSessions,createLife,lifeSchema}=await import(modulePath.href);unlinkSync(modulePath);
+import {calendarDays,moveCalendar,timerSessions,createLife,lifeSchema} from '../lib/life.ts';
 const {model}=await loadStudyModel();
 test('new account contains no inherited financial, body, wellbeing or task data',()=>{
  const s=model.initialState();assert.deepEqual(s.life,createLife());assert.deepEqual(s.life.weights,[]);assert.deepEqual(s.life.checkins,[]);assert.equal(s.life.timer,null);assert.equal(s.settings.calories,0);assert.equal(s.settings.protein,0);
- assert.equal(Object.keys(s).some(k=>/finance|bank|account/i.test(k)),false);
+ assert.deepEqual(s.finance.transactions,[]);assert.deepEqual(s.finance.goals,[]);
 });
 test('month calendar follows selected year and handles February and year changes',()=>{
  const feb=calendarDays('2024-02-15','month');assert.equal(feb.filter(Boolean).length,29);assert.equal(feb[3],'2024-02-01');assert.equal(feb.length%7,0);
