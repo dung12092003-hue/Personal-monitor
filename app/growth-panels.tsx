@@ -3,7 +3,8 @@ import { createId } from '../lib/id';
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, BatteryMedium, CalendarRange, Check, Leaf, Plus, Target, Trash2 } from 'lucide-react';
 import { type State, dayKey, shift, range } from '../lib/model';
-import { blockAreas, blockSchema, clockTime, dayCapacity, focusMinutes, monday, overlaps } from '../lib/growth';
+import {learningAreas} from '../lib/learning';
+import { blockSchema, clockTime, dayCapacity, focusMinutes, monday, overlaps } from '../lib/growth';
 
 type Props = { state: State; busy: boolean; date: string; change: (fn: (draft: State) => void) => Promise<boolean> };
 const field = (label: string, input: React.ReactNode) => <label className="field"><span>{label}</span>{input}</label>;
@@ -80,7 +81,7 @@ export function PlanReview({ state: s, busy, date, change }: Props) {
       <div className="two-columns"><section className="card"><h2>{editing ? 'Adjust this block' : 'Protect a little time'}</h2>
         <form key={editing || picked} onSubmit={saveBlock}><fieldset className="form-fields" disabled={busy}>
           {field('A specific action', <input name="title" required maxLength={300} defaultValue={block?.title} placeholder="Build and explain one QGIS buffer"/>)}
-          <div className="form-grid">{field('Date', <input name="date" type="date" required defaultValue={block?.date || picked}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{blockAreas.map(a => <option key={a}>{a}</option>)}</select>)}</div>
+          <div className="form-grid">{field('Date', <input name="date" type="date" required defaultValue={block?.date || picked}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{[...learningAreas(s),'Life','Recovery'].map(a => <option key={a}>{a}</option>)}</select>)}</div>
           <div className="form-grid">{field('Start time', <input name="start" type="time" required defaultValue={block ? clockTime(block.start) : '18:00'}/>)}{field('Minutes', <input name="minutes" type="number" required min={1} max={720} defaultValue={block?.minutes || 25}/>)}</div>
           {error && <p className="error" role="alert">{error}</p>}<button className="primary"><Plus size={16}/>{editing ? 'Save block' : 'Add block'}</button>
           {editing && <div className="button-row"><button type="button" className="secondary" onClick={async () => { if (await change(d => { const row = d.growth.blocks.find(b => b.id === editing); if (row) row.done = !row.done; })) setEditing(null); }}>{block?.done ? 'Reopen block' : 'Mark block done'}</button>
@@ -99,3 +100,4 @@ export function PlanReview({ state: s, busy, date, change }: Props) {
       </section></div>}
   </>;
 }
+

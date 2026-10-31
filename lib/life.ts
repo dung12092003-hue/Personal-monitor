@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import {areaSchema} from './learning';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v);
 const text = z.string().max(2000);
 const id = z.string().min(1).max(100);
 export const lifeSchema = z.object({
-  timer:z.object({id,start:z.string().datetime(),area:z.enum(['Finnish','Python','GIS','Spatial analysis']),note:text,target:z.number().int().min(1).max(240).optional(),distractions:z.number().int().min(0).max(10000).optional()}).nullable(),
+  timer:z.object({id,start:z.string().datetime(),area:areaSchema,note:text,target:z.number().int().min(1).max(240).optional(),distractions:z.number().int().min(0).max(10000).optional()}).nullable(),
   tasks:z.array(z.object({id,title:text.min(1),due:day,priority:z.enum(['low','medium','high']),done:z.boolean()})).max(10000),
   notes:z.array(z.object({id,title:text.min(1),body:text,created:day})).max(10000),
   checkins:z.array(z.object({date:day,mood:z.number().int().min(1).max(5),energy:z.number().int().min(1).max(5),stress:z.number().int().min(1).max(5),note:text})).max(10000),
@@ -45,3 +46,4 @@ export function timerSessions(timer:NonNullable<LifeState['timer']>,end:number,t
  for(let i=0;i<minutes;i++){const date=formatter.format(new Date(start+i*60000+30000));perDay[date]=(perDay[date]||0)+1;}
  return Object.entries(perDay).map(([date,minutes])=>({id:`focus-${timer.id}-${date}`,date,minutes,area:timer.area,note:timer.note||'Focus timer session'}));
 }
+
