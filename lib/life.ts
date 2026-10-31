@@ -10,9 +10,13 @@ export const lifeSchema = z.object({
   notes:z.array(z.object({id,title:text.min(1),body:text,created:day})).max(10000),
   checkins:z.array(z.object({date:day,mood:z.number().int().min(1).max(5),energy:z.number().int().min(1).max(5),stress:z.number().int().min(1).max(5),note:text})).max(10000),
   weights:z.array(z.object({date:day,kg:z.number().positive().max(500)})).max(10000),
+  gratitude:z.array(z.object({date:day,note:text.min(1)})).max(10000).default([]),
+  meditations:z.array(z.object({id,date:day,minutes:z.number().int().min(1).max(1440),note:text})).max(20000).default([]),
+  meditationTimer:z.object({id,start:z.string().datetime()}).nullable().default(null),
+  googleCalendar:z.object({clientId:z.string().max(200).refine(v=>v===''||/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(v))}).default({clientId:''}),
 });
 export type LifeState=z.infer<typeof lifeSchema>;
-export const createLife=():LifeState=>({timer:null,tasks:[],notes:[],checkins:[],weights:[]});
+export const createLife=():LifeState=>lifeSchema.parse({timer:null,tasks:[],notes:[],checkins:[],weights:[]});
 
 /** Calendar layout ported from the supplied app; month and year are now dynamic. */
 export function calendarDays(anchor:string,mode:'month'|'week'):(string|null)[]{
@@ -45,5 +49,11 @@ export function timerSessions(timer:NonNullable<LifeState['timer']>,end:number,t
  const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'});
  for(let i=0;i<minutes;i++){const date=formatter.format(new Date(start+i*60000+30000));perDay[date]=(perDay[date]||0)+1;}
  return Object.entries(perDay).map(([date,minutes])=>({id:`focus-${timer.id}-${date}`,date,minutes,area:timer.area,note:timer.note||'Focus timer session'}));
+}
+
+/** Reuse elapsed-time and midnight rules; deterministic IDs make a retry safe. */
+export function meditationSessions(timer:NonNullable<LifeState['meditationTimer']>,end:number,timezone:string){
+ return timerSessions({...timer,area:'Recovery',note:'Meditation timer'},end,timezone)
+  .map(({id,date,minutes,note})=>({id:id.replace(/^focus-/, 'meditation-'),date,minutes,note}));
 }
 

@@ -18,6 +18,16 @@ Upload a PDF, DOCX or UTF-8 TXT file up to 1 MB, or paste the text. PDF/DOCX ext
 
 Feedback is explicitly labeled as automatic text checks, not AI or recruiter assessment. It flags missing sections/contact details, generic wording, missing concrete examples and job-description terms. It does not assess visual layout, verify factual claims, or invent achievements. No model API key or external AI service is required.
 
+## Gratitude and meditation
+
+Wellbeing now centers on **What am I grateful for today?**, with one editable gratitude entry per selected day, manual meditation logs and a persistent elapsed-time meditation timer. Finish saves whole minutes to their actual dates in the account timezone; sub-minute and stale timers are rejected. Entries can be edited/deleted, and the most recent 30 recorded days are shown. Existing mood/energy/stress and weight records remain accessible in a collapsed history and backups. Restoring a backup clears active timers to prevent fabricated elapsed time.
+
+![Gratitude and meditation preview using empty starter data](wellbeing-preview.jpg)
+
+## Google Calendar
+
+Calendar has **My planner** and **Google Calendar** tabs. The Google view uses private, read-only OAuth access and a week/month agenda with a calendar selector. See [Google Calendar setup](GOOGLE_CALENDAR.md) for the one-time client-ID configuration and Google consent step. The integration is implemented but is not connected to the owner's Google account yet.
+
 ## Data and deployment
 
 All additions use the existing validated Supabase `tracker_states.body` JSON document, owner authentication, row-level security and revision conflict handling. Missing fields receive defaults when older records/backups are read. No SQL migration or additional environment variables are required. The existing 4 MB account-document limit still applies; CV uploads are capped at 1 MB before base64 encoding to leave room for other records.
@@ -26,9 +36,10 @@ Deploy through the existing GitHub/Vercel workflow. The development-only `/demo`
 
 ## Verification
 
-- 36 automated tests, including old-state preservation, custom-topic integration, backup round trips and CV feedback.
+- 42 automated tests, including old-state preservation, custom-topic integration, backup round trips, CV feedback, meditation timing and Google Calendar API behavior.
 - TypeScript check and Next.js production build.
 - Browser checks: tile navigation, a new learning topic and practice session, meal-plan selection and meal creation, PDF and DOCX extraction, saved CV feedback and reload persistence.
-- Phone-width layout inspected at 390 px with two square tile columns.
+- Phone-width layout inspected at 390 px with two square tile columns and stacked wellbeing cards.
+- Gratitude saving, manual meditation logging, timer reload persistence and finish/save were checked in the development preview. Google setup guidance and invalid client-ID feedback were checked; live OAuth authorization awaits owner setup.
 
 Test records were used only in the development preview, separate from the account API.
