@@ -30,7 +30,7 @@ export default function PixelDashboard({state,date,onOpen}:{state:State;date:str
   {kind:'training',title:'Movement',view:'Movement',subtitle:'Get stronger. Make room for rest.',meta:`${state.workouts.filter(w=>w.date===date).length} sessions on this day`},
   {kind:'habits',title:'Habits',view:'Habits',subtitle:'Small roots. Steady growth.',meta:`${state.habits.filter(h=>!h.archived).length} habits you’re building`},
   {kind:'planner',title:'My planner',view:'Plan & review',subtitle:'Give what matters a little space.',meta:'Plans, priorities & weekly reflection'},
-  {kind:'wellbeing',title:'Wellbeing',view:'Wellbeing',subtitle:'A quiet moment for yourself.',meta:'Mood, energy & how you feel'},
+  {kind:'wellbeing',title:'Wellbeing',view:'Wellbeing',subtitle:'A quiet moment for yourself.',meta:'Sleep, gratitude & meditation'},
   {kind:'finance',title:'Money',view:'Finance',subtitle:'Care for your future self.',meta:'Spending, budgets & savings'},
   {kind:'cv',title:'CV & career',view:'CV & career',subtitle:'Let your experience tell its story.',meta:state.cv.document?'Your CV is here':'Upload a CV & find your next edits'},
  ];

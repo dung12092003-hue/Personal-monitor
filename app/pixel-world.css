@@ -1,4 +1,31 @@
 /* A quiet pixel world, with the existing workspace tools underneath. */
+.wellbeing-workspace,.google-workspace{display:grid;gap:23px}
+.wellbeing-workspace>.card,.google-workspace>.card,.wellbeing-top>.card{margin:0}
+.wellbeing-top{align-items:stretch}
+.wellbeing-top .eyebrow{display:flex;align-items:center;gap:8px;color:#c9c1de;font-size:10px}
+.wellbeing-top h2{font-size:26px;line-height:1.3;letter-spacing:-.7px;margin:16px 0 12px}
+.wellbeing-top .hint{line-height:1.8}
+.gratitude-card{border-top:2px solid #ae92af!important}
+.gratitude-card textarea{line-height:1.8;resize:vertical;min-height:170px}
+.meditation-card{border-top:2px solid #99b298!important}
+.meditation-clock{text-align:center;padding:21px 10px 12px}
+.clock-label{display:block;font:9px 'Courier New',monospace;letter-spacing:2px;color:#adbea9}
+.meditation-clock strong{display:block;font:54px 'Courier New',monospace;letter-spacing:3px;color:#e0e5cd;margin:12px 0}
+.meditation-clock strong>span{color:#829d8a}
+.meditation-clock p{font-size:12px;line-height:1.7;color:#aebdb7}
+.quiet-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:15px;margin:12px 0 20px}
+.meditation-totals{border-top:1px solid #35474b;display:grid;grid-template-columns:1fr 1fr;gap:15px;padding-top:16px;margin-top:20px}
+.meditation-totals>div{display:grid;gap:6px}.meditation-totals strong{font-size:24px;color:#dfdfce;font-weight:500}.meditation-totals small{font-size:12px;color:#aebeb4}.meditation-totals span{font-size:10px;color:#aebeb4}
+.meditation-log-form{border:0;padding:0;margin:0;min-inline-size:0;display:flex;gap:17px;align-items:end;flex-wrap:wrap}.meditation-log-form .field:first-child{max-width:110px}.meditation-log-form .field:nth-child(2){flex:1;min-width:170px}.meditation-log-form button{min-height:44px}
+.quiet-entry{border-top:1px solid #35474b;padding:22px 0}.quiet-entry>h3{color:#bfcbb5;font:12px 'Courier New',monospace;margin:0 0 15px}.quiet-entry:last-child{padding-bottom:0}
+.gratitude-entry{display:flex;align-items:start;gap:15px;padding-left:15px;border-left:2px solid #aa8bad;margin:18px 0}.gratitude-entry p{flex:1;color:#e4e0cf;font-size:14px;line-height:1.9;margin:0}.quiet-entry .life-entry{padding:14px 0}.quiet-entry .life-entry>svg{color:#b2c6a5;flex:none}
+.google-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:20px;border-left:3px solid #91b5ce!important}.google-intro>div:first-child{flex:1;min-width:230px}.google-intro h2{display:flex;align-items:center;gap:12px;margin:14px 0;font-size:26px}.google-intro p,.google-setup p{font-size:13px;line-height:1.8;color:#b4c1bb;max-width:730px}.google-intro .eyebrow{font-size:10px;color:#a9c6d8}.google-intro>.hint{flex-basis:100%;font-size:11px;margin:0}
+.connection-badge{flex:none;border:1px solid #53626a;padding:8px 11px;border-radius:5px;color:#b7c4c9;font:10px 'Courier New',monospace}.connection-badge.connected{border-color:#809d76;color:#c7dcb9}
+.google-connect-actions{display:flex;flex-wrap:wrap;gap:18px;align-items:center;flex-basis:100%}.google-connect-actions .text-link{font-size:12px}
+.google-setup ol{padding-left:20px;margin:20px 0;color:#bdcac3;font-size:13px;line-height:1.9}.google-setup li{padding:5px 0 10px}.google-setup a{color:#b3d5e8;text-decoration:underline}.google-setup strong{color:#e0e6d6;font-weight:550}.google-origin{display:block;padding:12px 15px;margin:10px 0;border:1px solid #4e626b;border-radius:5px;color:#dce5d3;font-size:12px;overflow-wrap:anywhere}.google-setup .form-fields{max-width:700px}
+.google-agenda-top{display:flex;align-items:end;gap:20px;justify-content:space-between;flex-wrap:wrap;margin-bottom:25px}.google-agenda-top .field{flex:1;min-width:170px;max-width:460px}.google-period{justify-content:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:15px}.google-period h3{font-size:16px;color:#e1e7d8;font-weight:500}.google-period .secondary{margin-left:auto}
+.google-day{border-top:1px solid #40505a;padding-top:22px;margin-top:22px}.google-day>h3{font:12px 'Courier New',monospace;color:#bccdbc;display:flex;align-items:center;gap:12px;margin:0 0 12px}.google-day>h3>span{font-size:9px;text-transform:uppercase;border:1px solid #788c72;padding:4px 6px}.google-event{display:grid;grid-template-columns:125px 1fr;gap:16px;padding:17px 0;border-top:1px solid #ffffff0c}.google-event>time{font:12px 'Courier New',monospace;color:#a7cce0;line-height:1.8}.google-event>div{min-width:0}.google-event h4{font-size:15px;font-weight:500;color:#e2e8d9;line-height:1.6;overflow-wrap:anywhere;margin:0 0 5px}.google-event p{font-size:12px;line-height:1.8;color:#b1c0b8;margin:7px 0}.google-event summary{cursor:pointer;color:#acc7b0;font-size:11px;padding:7px 0}
+@media(max-width:650px){.meditation-log-form .field:nth-child(2){flex-basis:calc(100% - 140px)}.google-event{grid-template-columns:1fr;gap:5px}.google-period h3{font-size:13px}.wellbeing-top h2{font-size:24px}.google-intro h2{font-size:23px}}
 .pixel-shell{--mint:#b4d6ae;--muted:#a8b5b9;--surface:#18292f;--border:#31434a;--bg:#101e25;background:var(--bg);color:#eef0e7}
 .pixel-shell .sidebar{background:#122229;border-right:1px solid #31434a}
 .pixel-shell .topbar{background:#101e25e8;border-color:#31434a}
