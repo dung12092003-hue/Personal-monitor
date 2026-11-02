@@ -1,5 +1,6 @@
 'use client';
 import React,{useEffect,useState} from 'react';
+import SleepPanel from './sleep-panel';
 import {Heart,Leaf,Play,Square,Trash2} from 'lucide-react';
 import type {State} from '../lib/model';
 import {range} from '../lib/model';
@@ -7,7 +8,11 @@ import {createId} from '../lib/id';
 import {meditationSessions} from '../lib/life';
 
 type Props={state:State;busy:boolean;date:string;today:string;change:(fn:(draft:State)=>void)=>Promise<boolean>};
-export default function Wellbeing({state:s,busy,date,today,change}:Props){
+export default function Wellbeing(props:Props&{selectDate:(date:string)=>void}){
+ const [tab,setTab]=useState<'Sleep'|'Gratitude & meditation'>('Sleep');
+ return <><div className="tabs panel-tabs" aria-label="Wellbeing section">{(['Sleep','Gratitude & meditation'] as const).map(name=><button key={name} aria-pressed={tab===name} className={tab===name?'selected':''} onClick={()=>setTab(name)}>{name}</button>)}</div>{tab==='Sleep'?<SleepPanel {...props}/>:<QuietPractice {...props}/>}</>;
+}
+function QuietPractice({state:s,busy,date,today,change}:Props){
  const current=s.life.gratitude.find(x=>x.date===date),timer=s.life.meditationTimer;
  const [notice,setNotice]=useState(''),[error,setError]=useState(''),[now,setNow]=useState(Date.now()),[editing,setEditing]=useState<string|null>(null);
  useEffect(()=>{setNotice('');setError('');setEditing(null);},[date]);

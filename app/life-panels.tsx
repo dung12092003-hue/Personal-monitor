@@ -65,7 +65,7 @@ export function LifeCalendar({state:s,busy,change,today,onLearning,connection}:P
  const cells=calendarDays(anchor,mode);
  function daily(d:string){
   const fiDay=Math.round((Date.parse(d)-Date.parse(s.study.starts.finnish))/86400000)+1;
-  const finnish=fiDay>0&&fiDay<=s.study.finnishWeeks*7?studyData.finnish.days.find(x=>x.day===fiDay):undefined;
+  const finnish=(!s.trackingCycle||d>=s.trackingCycle.date)&&fiDay>0&&fiDay<=s.study.finnishWeeks*7?studyData.finnish.days.find(x=>x.day===fiDay):undefined;
   const gis=studyData.gis.tasks.filter(t=>scheduledDate(s.study.starts.gis,t.offset)===d);
   const sessions=s.sessions.filter(x=>x.date===d),workouts=s.workouts.filter(x=>x.date===d),tasks=s.life.tasks.filter(x=>x.due===d);
   return {finnish,gis,sessions,workouts,tasks,blocks:s.growth.blocks.filter(b=>b.date===d),habits:s.habits.filter(h=>planned(h,d)),gratitude:s.life.gratitude.some(x=>x.date===d),meditation:s.life.meditations.filter(x=>x.date===d).reduce((n,x)=>n+x.minutes,0)};
