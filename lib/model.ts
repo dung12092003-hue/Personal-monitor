@@ -25,8 +25,10 @@ const baseStateSchema = z.object({
 });
 const archivedActivitySchema=baseStateSchema.pick({started:true,study:true,sessions:true,checks:true,workouts:true,meals:true,milestones:true,growth:true}).extend({
  life:lifeSchema.pick({checkins:true,weights:true,gratitude:true,meditations:true}),
+ sleepNights:sleepSchema.shape.nights.default([]),
 });
-export const stateSchema=baseStateSchema.extend({trackingCycle:z.object({id:z.string().max(100),date:dateSchema,archive:archivedActivitySchema}).nullable().default(null)});
+const cycleSchema=z.object({id:z.string().max(100),date:dateSchema,archive:archivedActivitySchema});
+export const stateSchema=baseStateSchema.extend({trackingCycle:cycleSchema.extend({previous:cycleSchema.optional()}).nullable().default(null)});
 export type State = z.infer<typeof stateSchema>;
 export type Area = z.infer<typeof area>;
 export const areas:Area[]=defaultAreas;

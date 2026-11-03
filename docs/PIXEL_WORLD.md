@@ -24,7 +24,7 @@ In **Wellbeing → Sleep**, enter Garmin Connect durations in hours and minutes 
 
 ![Example night in the sleep journal](sleep-preview.jpg)
 
-The new cycle starts on **31 October 2026**. Finnish starts at week 2 and the shared GIS/Python curriculum starts at week 1. Dated activity from that day forward carries over. Earlier activity and the previous workbook progress are available in **Progress → Before this tracking cycle** and in full backups. The app applies the fixed dates when it opens and persists the cycle with the next successful save. Reloading the app keeps the new progress.
+The new cycle starts on **3 November 2026**. Finnish starts at week 2 and the shared GIS/Python curriculum starts at week 1. Dated activity from that day forward carries over. For accounts that used the 31 October start, both the earlier archive and the short October cycle are preserved. Sleep is grouped by wake-up date. Earlier activity and previous workbook progress are available in **Progress → Before this tracking cycle** and in full backups. The app applies the fixed dates when it opens and persists the cycle with the next successful save. Reloading the app keeps the new progress.
 
 ## Gratitude and meditation
 
