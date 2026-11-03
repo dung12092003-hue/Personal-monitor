@@ -5,9 +5,10 @@ import type {State} from '../lib/model';
 import {fetchGoogleCalendars,fetchGoogleEvents,GoogleCalendarError,validGoogleClientId,type GoogleCalendar,type GoogleEvent} from '../lib/google-calendar';
 import type {GoogleCalendarConnection} from './use-google-calendar';
 
-type Props={state:State;busy:boolean;periodStart:string;mode:'month'|'week';children:(events:GoogleEvent[],loaded:boolean)=>React.ReactNode;change:(fn:(draft:State)=>void)=>Promise<boolean>;connection:GoogleCalendarConnection};
-export default function GoogleCalendarPanel({state:s,busy,periodStart,mode,children,change,connection:g}:Props){
- const clientId=s.life.googleCalendar.clientId||process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_CLIENT_ID||'';
+type CalendarPreferences={settings:Pick<State['settings'],'timezone'>;life:Pick<State['life'],'googleCalendar'>};
+type Props<T extends CalendarPreferences>={state:T;defaultClientId?:string;busy:boolean;periodStart:string;mode:'month'|'week';children:(events:GoogleEvent[],loaded:boolean)=>React.ReactNode;change:(fn:(draft:T)=>void)=>Promise<boolean>;connection:GoogleCalendarConnection};
+export default function GoogleCalendarPanel<T extends CalendarPreferences>({state:s,defaultClientId=process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_CLIENT_ID,busy,periodStart,mode,children,change,connection:g}:Props<T>){
+ const clientId=s.life.googleCalendar.clientId||defaultClientId||'';
  const [origin,setOrigin]=useState(''),[setup,setSetup]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const [calendars,setCalendars]=useState<GoogleCalendar[]>([]),[selected,setSelected]=useState('primary'),[loading,setLoading]=useState(false),[loadingCalendars,setLoadingCalendars]=useState(false),[refresh,setRefresh]=useState(0),[updated,setUpdated]=useState('');
  const grant=g.grant?.clientId===clientId?g.grant:null;
