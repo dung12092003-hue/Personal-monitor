@@ -1,7 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initialState,stateSchema} from '../lib/model.ts';
-import {meditationSessions} from '../lib/life.ts';
+import {calendarDays,meditationSessions} from '../lib/life.ts';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {CalendarSchedule,LifeCalendar} from '../app/life-panels.tsx';
 import {readBackup} from '../lib/backups.ts';
 import {eventOnDay,eventTimeLabel,fetchGoogleCalendars,fetchGoogleEvents,GoogleCalendarError,validGoogleClientId} from '../lib/google-calendar.ts';
 
@@ -62,4 +65,34 @@ test('only public OAuth configuration belongs in saved state, never tokens or Go
  const parsed=stateSchema.parse(s);assert.deepEqual(parsed.life.googleCalendar,{clientId:'123-demo.apps.googleusercontent.com'});assert.equal(JSON.stringify(parsed).includes('secret'),false);
  assert.equal(validGoogleClientId('123-demo.apps.googleusercontent.com'),true);assert.equal(validGoogleClientId('https://evil.example/'),false);
  s.life.googleCalendar.clientId='not-a-client';assert.equal(stateSchema.safeParse(s).success,false);
+});
+
+test('shared week and month show Google events and planner entries for the same day in time order',()=>{
+ const s=initialState(), selected='2026-11-03';
+ s.growth.blocks=[{id:'block',date:selected,title:'Prepare for lecture',start:540,minutes:20,area:'GIS',done:false}];
+ s.life.tasks=[{id:'course',title:'Finish course reflection',due:selected,priority:'medium',done:false}];
+ const events=[
+  {id:'midnight',summary:'Evening workshop',start:{dateTime:'2026-11-02T19:00:00Z'},end:{dateTime:'2026-11-02T22:00:00Z'}},
+  {id:'lecture',summary:'Campus lecture',location:'Room A',description:'Bring notes',start:{dateTime:'2026-11-03T08:00:00Z'},end:{dateTime:'2026-11-03T09:00:00Z'}},
+  {id:'trip',summary:'Reading week',start:{date:'2026-11-02'},end:{date:'2026-11-05'}},
+ ];
+ for(const mode of ['month','week']){
+  const render=(rows,googleLoaded)=>renderToStaticMarkup(createElement(CalendarSchedule,{state:s,cells:calendarDays(selected,mode),selected,today:selected,mode,events:rows,googleLoaded,selectDay:()=>{},onLearning:()=>{}}));
+  const html=render(events,true), detail=html.slice(html.indexOf('class="calendar-details"'));
+  assert.match(html,/Tuesday, 3 November 2026, 1 task, 0 practice logs, 2 Google events/);
+  assert.match(html,/Thursday, 5 November 2026, 0 tasks, 0 practice logs, 0 Google events/);
+  assert.ok(detail.indexOf('Reading week')>=0&&detail.indexOf('Reading week')<detail.indexOf('Prepare for lecture'));
+  assert.ok(detail.indexOf('Prepare for lecture')<detail.indexOf('Campus lecture'));
+  for(const text of ['Finish course reflection','10:00–11:00','Room A','Bring notes'])assert.ok(detail.includes(text));
+  assert.equal(detail.includes('Evening workshop'),false);
+  const offline=render([],false);assert.match(offline,/Prepare for lecture/);assert.match(offline,/Finish course reflection/);assert.doesNotMatch(offline,/Campus lecture|0 Google events/);
+ }
+});
+
+test('an account with an existing client ID opens one planner with its connection controls',()=>{
+ const s=initialState();s.life.googleCalendar={clientId:'123-demo.apps.googleusercontent.com'};
+ const html=renderToStaticMarkup(createElement(LifeCalendar,{state:s,date:'2026-11-03',today:'2026-11-03',busy:false,change:async()=>true,onLearning:()=>{},
+  connection:{ready:true,connecting:false,grant:null,message:'',prepare:async()=>{},clear:()=>{},connect:()=>{},disconnect:()=>{}}}));
+ assert.match(html,/Connect Google Calendar/);assert.match(html,/aria-label="Combined calendar"/);
+ assert.doesNotMatch(html,/Calendar source|One-time Google setup|Week agenda/);
 });

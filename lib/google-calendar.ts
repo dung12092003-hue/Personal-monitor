@@ -10,13 +10,41 @@ export type GoogleEvent={id:string;summary?:string;description?:string;location?
 export class GoogleCalendarError extends Error{constructor(message:string,public status:number){super(message);}}
 const dateKey=(value:number,timezone:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
 export function calendarDates(anchor:string,mode:'month'|'week'){return calendarDays(anchor,mode).filter((x):x is string=>Boolean(x));}
-export function eventOnDay(event:GoogleEvent,day:string,timezone:string){
- if(event.status==='cancelled')return false;
- if(event.start.date)return day>=event.start.date&&day<(event.end.date||event.start.date);
+function eventRange(event:GoogleEvent, formatter:Intl.DateTimeFormat) {
+ if(event.status==='cancelled')return null;
+ if(event.start.date && event.end.date)return {first:event.start.date, end:event.end.date, exclusive:true};
  const start=Date.parse(event.start.dateTime||''),end=Date.parse(event.end.dateTime||'');
- if(!Number.isFinite(start)||!Number.isFinite(end))return false;
- // Google end times are exclusive, including all-day and midnight boundaries.
- return day>=dateKey(start,timezone)&&day<=dateKey(Math.max(start,end-1),timezone);
+ if(!Number.isFinite(start)||!Number.isFinite(end))return null;
+ return {first:formatter.format(start),end:formatter.format(Math.max(start,end-1)),exclusive:false};
+}
+function localDays(timezone:string){
+ return new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'});
+}
+function intersects(range:ReturnType<typeof eventRange>,first:string,last:string){
+ return range!==null && range.first<=last && (range.exclusive?range.end>first:range.end>=first);
+}
+export function eventOnDay(event:GoogleEvent,day:string,timezone:string){
+ return intersects(eventRange(event,localDays(timezone)),day,day);
+}
+export function googleEventsByDay(events:GoogleEvent[],days:(string|null)[],timezone:string){
+ const grouped=new Map<string,GoogleEvent[]>(), formatter=localDays(timezone);
+ for(const event of events){
+  const range=eventRange(event,formatter);
+  for(const day of days){
+   if(!day||!intersects(range,day,day))continue;
+   const group=grouped.get(day);
+   if(group)group.push(event);else grouped.set(day,[event]);
+  }
+ }
+ return grouped;
+}
+export function eventStartMinute(event:GoogleEvent,day:string,timezone:string){
+ if(event.start.date)return -1;
+ const start=Date.parse(event.start.dateTime||'');
+ if(dateKey(start,timezone)<day)return 0;
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(start);
+ const [hours,minutes]=clock.split(':').map(Number);
+ return hours*60+minutes;
 }
 export function eventTimeLabel(event:GoogleEvent,timezone:string){
  if(event.start.date)return 'All day';
@@ -53,5 +81,6 @@ export async function fetchGoogleEvents(token:string,calendarId:string,anchor:st
  // Widen the query across UTC offsets; eventOnDay clips to the exact local dates.
  const params=new URLSearchParams({singleEvents:'true',orderBy:'startTime',showDeleted:'false',maxResults:'2500',timeMin:new Date(first-86400000).toISOString(),timeMax:new Date(last+2*86400000).toISOString(),timeZone:timezone,fields:'items(id,summary,description,location,status,start,end),nextPageToken'});
  const events=await allPages<GoogleEvent>(`calendars/${encodeURIComponent(calendarId)}/events`,params,token,signal);
- return events.filter(event=>days.some(day=>eventOnDay(event,day,timezone)));
+ const formatter=localDays(timezone);
+ return events.filter(event=>intersects(eventRange(event,formatter),days[0],days[days.length-1]));
 }

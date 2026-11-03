@@ -34,7 +34,7 @@ Wellbeing now centers on **What am I grateful for today?**, with one editable gr
 
 ## Google Calendar
 
-Calendar has **My planner** and **Google Calendar** tabs. The Google view uses private, read-only OAuth access and a week/month agenda with a calendar selector. See [Google Calendar setup](GOOGLE_CALENDAR.md) for the one-time client-ID configuration and Google consent step. The integration is implemented but is not connected to the owner's Google account yet.
+**Calendar** shows local planner entries and read-only Google events on one month or week grid. Select a day to see its shared agenda or use the calendar selector to change the Google source. Existing client IDs work with this view. See [Google Calendar setup](GOOGLE_CALENDAR.md) for the initial connection.
 
 ## Data and deployment
 

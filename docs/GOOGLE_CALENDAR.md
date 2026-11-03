@@ -1,6 +1,6 @@
 # Private Google Calendar inside Life OS
 
-Open **Calendar → Google Calendar**. The read-only agenda displays events from a chosen Google calendar by week or month, including recurring instances, all-day events, multi-day events, titles, locations and descriptions. Times follow the Life OS timezone. My planner remains a separate tab; Google events are not imported into local plans.
+Open **Calendar** to view the chosen Google calendar and your own plans together. Week and month navigation controls both sources. Select a day for its all-day events, timed Google events and planned blocks, followed by study, tasks and logged activity. Times follow the Life OS timezone. Google events are shown read-only and planner entries stay in Life OS.
 
 ## One-time setup
 
@@ -10,7 +10,7 @@ Open **Calendar → Google Calendar**. The read-only agenda displays events from
    - `https://www.googleapis.com/auth/calendar.events.readonly`
 3. Create an OAuth client of type **Web application**. Add the exact **Authorized JavaScript origins**, without paths or trailing slashes:
    - Live app: `https://personal-monitor-puce.vercel.app`
-   - Current branch preview: `https://personal-monitor-git-codex-pixel-world-diet-learning-cv-qdung1.vercel.app`
+   - Original calendar branch preview: `https://personal-monitor-git-codex-pixel-world-diet-learning-cv-qdung1.vercel.app`
    - Any other production/preview domain must also be explicitly authorized. Preview deployment URLs change; prefer the stable branch alias.
 4. Copy the public client ID (ending in `.apps.googleusercontent.com`) into the app's **Connection setup**, then save. Alternatively set `NEXT_PUBLIC_GOOGLE_CALENDAR_CLIENT_ID` in Vercel and redeploy; an ID saved in the app takes precedence.
 5. Click **Connect Google Calendar**, choose the account, and approve both read permissions. Select a calendar to see its agenda.
