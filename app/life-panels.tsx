@@ -5,9 +5,11 @@ import GoogleCalendarPanel from './google-calendar-panel';
 import type {GoogleCalendarConnection} from './use-google-calendar';
 import {CalendarDays,ChevronLeft,ChevronRight,Clock,Plus,Trash2,Check,BookOpen} from 'lucide-react';
 import {learningAreas} from '../lib/learning';
-import {State,dayKey,planned,shift} from '../lib/model';
+import {State,dayKey,planned} from '../lib/model';
 import {calendarDays,moveCalendar,timerSessions} from '../lib/life';
-import {studyData,scheduledDate} from '../lib/study';
+import {studyData} from '../lib/study';
+import {clockTime} from '../lib/growth';
+import {googleEventsByDay,eventStartMinute,eventTimeLabel,type GoogleEvent} from '../lib/google-calendar';
 type Props={state:State,busy:boolean,date:string,today:string,change:(fn:(draft:State)=>void)=>Promise<boolean>};
 const sum=(xs:number[])=>xs.reduce((a,b)=>a+b,0);
 const dateTitle=(date:string)=>new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -58,22 +60,88 @@ export function FocusTimer({state:s,busy,change}:Omit<Props,'date'|'today'>){
  </section>;
 }
 
-/** Month/week layout adapted from web/app.js in the supplied project. */
-export function LifeCalendar({state:s,busy,change,today,onLearning,connection}:Props&{onLearning:(plan:'finnish'|'gis',date:string)=>void;connection:GoogleCalendarConnection}){
- const [source,setSource]=useState('planner');
- const [anchor,setAnchor]=useState(today),[mode,setMode]=useState<'month'|'week'>('month'),[selected,setSelected]=useState(today);
- const cells=calendarDays(anchor,mode);
- function daily(d:string){
-  const fiDay=Math.round((Date.parse(d)-Date.parse(s.study.starts.finnish))/86400000)+1;
-  const finnish=(!s.trackingCycle||d>=s.trackingCycle.date)&&fiDay>0&&fiDay<=s.study.finnishWeeks*7?studyData.finnish.days.find(x=>x.day===fiDay):undefined;
-  const gis=studyData.gis.tasks.filter(t=>scheduledDate(s.study.starts.gis,t.offset)===d);
-  const sessions=s.sessions.filter(x=>x.date===d),workouts=s.workouts.filter(x=>x.date===d),tasks=s.life.tasks.filter(x=>x.due===d);
-  return {finnish,gis,sessions,workouts,tasks,blocks:s.growth.blocks.filter(b=>b.date===d),habits:s.habits.filter(h=>planned(h,d)),gratitude:s.life.gratitude.some(x=>x.date===d),meditation:s.life.meditations.filter(x=>x.date===d).reduce((n,x)=>n+x.minutes,0)};
+type CalendarMode = 'month'|'week';
+const countLabel=(count:number,label:string)=>`${count} ${label}${count===1?'':'s'}`;
+type OpenStudy = (plan:'finnish'|'gis', date:string)=>void;
+
+export function LifeCalendar({state,busy,change,date,today,onLearning,connection}:Props&{onLearning:OpenStudy;connection:GoogleCalendarConnection}){
+ const [mode,setMode]=useState<CalendarMode>('month');
+ const [selected,setSelected]=useState(date||today);
+ useEffect(()=>{if(date)setSelected(date);},[date]);
+ const cells=calendarDays(selected,mode);
+ const periodStart=cells.find((day):day is string=>day!==null)!;
+ return <GoogleCalendarPanel state={state} busy={busy} change={change} connection={connection} periodStart={periodStart} mode={mode}>
+   {(events,loaded)=><>
+     <div className="view-toolbar calendar-toolbar">
+       <div className="tabs" aria-label="Calendar view">{(['month','week'] as const).map(view=><button key={view} aria-pressed={mode===view} className={mode===view?'selected':''} onClick={()=>setMode(view)}>{view==='month'?'Month':'Week'}</button>)}</div>
+       <div className="calendar-navigation">
+         <button className="icon-button" aria-label="Previous calendar period" onClick={()=>setSelected(moveCalendar(selected,mode,-1))}><ChevronLeft/></button>
+         <h2>{mode==='month'?new Date(selected+'T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}):`${cells[0]} — ${cells[6]}`}</h2>
+         <button className="icon-button" aria-label="Next calendar period" onClick={()=>setSelected(moveCalendar(selected,mode,1))}><ChevronRight/></button>
+         <button className="secondary" onClick={()=>setSelected(today)}>Today</button>
+       </div>
+     </div>
+     <CalendarSchedule state={state} cells={cells} mode={mode} today={today} selected={selected} selectDay={setSelected} onLearning={onLearning} events={events} googleLoaded={loaded}/>
+   </>}
+ </GoogleCalendarPanel>;
+}
+
+type ScheduleProps={state:State;cells:(string|null)[];mode:CalendarMode;today:string;selected:string;selectDay:(day:string)=>void;onLearning:OpenStudy;events:GoogleEvent[];googleLoaded:boolean};
+export function CalendarSchedule({state:s,cells,mode,today,selected,selectDay,onLearning,events,googleLoaded}:ScheduleProps){
+ const timezone=s.settings.timezone, googleDays=googleEventsByDay(events,cells,timezone);
+ function daily(day:string){
+   const fiDay=(Date.parse(day)-Date.parse(s.study.starts.finnish))/86400000+1;
+   const gisOffset=(Date.parse(day)-Date.parse(s.study.starts.gis))/86400000;
+   const finnish=(!s.trackingCycle||day>=s.trackingCycle.date)&&fiDay>0&&fiDay<=s.study.finnishWeeks*7?studyData.finnish.days.find(x=>x.day===fiDay):undefined;
+   return {finnish,gis:studyData.gis.tasks.filter(t=>t.offset===gisOffset),sessions:s.sessions.filter(x=>x.date===day),workouts:s.workouts.filter(x=>x.date===day),
+     tasks:s.life.tasks.filter(x=>x.due===day),blocks:s.growth.blocks.filter(b=>b.date===day),google:googleDays.get(day)??[]};
  }
- const picked=daily(selected),monthLabel=new Date(anchor+'T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
- const sourceTabs=<div className="tabs panel-tabs" aria-label="Calendar source"><button className={source==='planner'?'selected':''} onClick={()=>setSource('planner')}>My planner</button><button className={source==='google'?'selected':''} onClick={()=>setSource('google')}>Google Calendar</button></div>;
- if(source==='google')return <>{sourceTabs}<GoogleCalendarPanel state={s} busy={busy} change={change} today={today} connection={connection}/></>;
- return <>{sourceTabs}<div className="view-toolbar calendar-toolbar"><div className="tabs"><button className={mode==='month'?'selected':''} onClick={()=>setMode('month')}>Month</button><button className={mode==='week'?'selected':''} onClick={()=>setMode('week')}>Week</button></div><div className="calendar-navigation"><button className="icon-button" aria-label="Previous calendar period" onClick={()=>setAnchor(moveCalendar(anchor,mode,-1))}><ChevronLeft/></button><h2>{mode==='month'?monthLabel:`${cells[0]} — ${cells[6]}`}</h2><button className="icon-button" aria-label="Next calendar period" onClick={()=>setAnchor(moveCalendar(anchor,mode,1))}><ChevronRight/></button><button className="secondary" onClick={()=>{setAnchor(today);setSelected(today);}}>Today</button></div></div><section className="card life-calendar"><div className={`calendar-grid ${mode==='week'?'week-mode':''}`} role="group" aria-label="Life calendar">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><div className="calendar-header" key={d}>{d}</div>)}{cells.map((date,i)=>{if(!date)return <div className="calendar-day empty-day" key={`empty-${i}`}/>;const d=daily(date);return <button key={date} className={`calendar-day ${date===today?'is-today':''} ${date===selected?'is-selected':''}`} aria-pressed={date===selected} aria-label={`${dateTitle(date)}, ${d.tasks.length} tasks, ${d.sessions.length} practice logs`} onClick={()=>setSelected(date)}><span className="day-number">{Number(date.slice(-2))}</span>{d.finnish&&<span className="pill pill-mood">Finnish · W{d.finnish.week}</span>}{d.gis.length>0&&<span className="pill pill-meeting">GIS · {d.gis.length} session</span>}{d.sessions.length>0&&<span className="pill pill-work">{sum(d.sessions.map(x=>x.minutes))}m practice</span>}{d.workouts.length>0&&<span className="pill pill-workout">{sum(d.workouts.map(x=>x.minutes))}m training</span>}{d.blocks.length>0&&<span className="pill pill-meeting">{d.blocks.length} planned blocks</span>}{d.tasks.length>0&&<span className="pill pill-task">{d.tasks.filter(t=>t.done).length}/{d.tasks.length} tasks</span>}</button>;})}</div><p className="hint">Study labels are planned activities. Practice minutes and training show recorded activity. Select a day for details.</p></section><section className="card"><div className="section-head"><div><h2>{dateTitle(selected)}</h2><p>{picked.habits.length} scheduled habits · {picked.gratitude?'Gratitude recorded':'No gratitude entry'} · {picked.meditation} min meditation</p></div><CalendarDays size={22}/></div><div className="calendar-details">{picked.finnish&&<article><span className="eyebrow">FINNISH · DAY {picked.finnish.day}</span><h3>Week {picked.finnish.week} · Finnish practice</h3><p>Vocabulary, grammar, listening, speaking, diary and spaced review.</p><button className="text-link" onClick={()=>onLearning('finnish',selected)}>Open Finnish plan & materials <BookOpen size={14}/></button></article>}{picked.gis.map(t=><article key={t.id}><span className="eyebrow">GIS CAREER · WEEK {t.week}</span><h3>{t.block}</h3><p>{t.focus} · {t.output}</p><button className="text-link" onClick={()=>onLearning('gis',selected)}>Open GIS plan & materials <BookOpen size={14}/></button></article>)}{picked.blocks.map(b=><article key={b.id}><span className="eyebrow">PLANNED BLOCK · {b.area}</span><h3>{b.done?"✓ ":""}{b.title}</h3><p>{String(Math.floor(b.start/60)).padStart(2,"0")}:{String(b.start%60).padStart(2,"0")} · {b.minutes}m · {b.done?"Marked done":"Planned"}</p></article>)}{picked.tasks.map(t=><article key={t.id}><span className="eyebrow">TASK · {t.priority}</span><h3>{t.done?'✓ ':''}{t.title}</h3><p>{t.done?'Completed':'Open'}</p></article>)}{picked.sessions.map(x=><article key={x.id}><span className="eyebrow">RECORDED PRACTICE</span><h3>{x.area} · {x.minutes} min</h3><p>{x.note||'Practice logged'}</p></article>)}{picked.workouts.map(x=><article key={x.id}><span className="eyebrow">TRAINING</span><h3>{x.type} · {x.minutes} min</h3><p>{x.note||`Effort ${x.rpe}/10`}</p></article>)}</div>{!picked.finnish&&!picked.gis.length&&!picked.tasks.length&&!picked.blocks.length&&!picked.sessions.length&&!picked.workouts.length&&<p className="empty">Nothing planned or recorded for this day.</p>}</section></>;
+ const picked=daily(selected), habits=s.habits.filter(h=>planned(h,selected)), grateful=s.life.gratitude.some(x=>x.date===selected);
+ const minutes=sum(s.life.meditations.filter(x=>x.date===selected).map(x=>x.minutes));
+ const schedule=[
+   ...picked.google.map(event=>({minute:eventStartMinute(event,selected,timezone),item:<article className="calendar-google-event" key={'google:'+event.id}>
+     <span className="eyebrow">Google Calendar · {eventTimeLabel(event,timezone)}</span><h3>{event.summary||'Busy · private event'}</h3>
+     {event.location&&<p className="preserve-text">{event.location}</p>}{event.description&&<details><summary>Event details</summary><p className="preserve-text">{event.description}</p></details>}
+   </article>})),
+   ...picked.blocks.map(block=>({minute:block.start,item:<article key={'block:'+block.id}><span className="eyebrow">Planned block · {block.area}</span>
+     <h3>{block.done?'✓ ':''}{block.title}</h3><p>{clockTime(block.start)} · {block.minutes} min · {block.done?'Marked done':'Planned'}</p></article>})),
+ ].sort((a,b)=>a.minute-b.minute);
+ const empty=!schedule.length&&!picked.finnish&&!picked.gis.length&&!picked.tasks.length&&!picked.sessions.length&&!picked.workouts.length;
+ return <>
+   <section className="card life-calendar">
+     <div className={'calendar-grid '+(mode==='week'?'week-mode':'')} role="group" aria-label="Combined calendar">
+       {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><div className="calendar-header" key={day}>{day}</div>)}
+       {cells.map((day,i)=>{
+         if(!day)return <div className="calendar-day empty-day" key={'empty-'+i}/>;
+         const d=daily(day);
+         return <button key={day} className={`calendar-day ${day===today?'is-today':''} ${day===selected?'is-selected':''}`} aria-pressed={day===selected}
+           aria-label={`${dateTitle(day)}, ${countLabel(d.tasks.length,'task')}, ${countLabel(d.sessions.length,'practice log')}${googleLoaded?`, ${countLabel(d.google.length,'Google event')}`:''}`} onClick={()=>selectDay(day)}>
+           <span className="day-number">{Number(day.slice(-2))}</span>
+           {d.google.length>0&&<span className="pill pill-google" title={d.google[0].summary||'Busy'}>Google{d.google.length>1?` (${d.google.length})`:''} · {d.google[0].summary||'Busy'}</span>}
+           {d.finnish&&<span className="pill pill-mood">Finnish · W{d.finnish.week}</span>}
+           {d.gis.length>0&&<span className="pill pill-meeting">GIS · {countLabel(d.gis.length,'session')}</span>}
+           {d.blocks.length>0&&<span className="pill pill-meeting">{countLabel(d.blocks.length,'planned block')}</span>}
+           {d.tasks.length>0&&<span className="pill pill-task">{d.tasks.filter(t=>t.done).length}/{d.tasks.length} tasks</span>}
+           {d.sessions.length>0&&<span className="pill pill-work">{sum(d.sessions.map(x=>x.minutes))}m practice</span>}
+           {d.workouts.length>0&&<span className="pill pill-workout">{sum(d.workouts.map(x=>x.minutes))}m training</span>}
+         </button>;
+       })}
+     </div>
+     <p className="hint">Select a day to see its schedule. Times follow {timezone}.</p>
+   </section>
+   <section className="card">
+     <div className="section-head"><div><h2>{dateTitle(selected)}</h2><p>{habits.length} scheduled habits · {grateful?'Gratitude recorded':'No gratitude entry'} · {minutes} min meditation</p></div><CalendarDays size={22}/></div>
+     <div className="calendar-details">
+       {schedule.map(row=>row.item)}
+       {picked.finnish&&<article><span className="eyebrow">Finnish · day {picked.finnish.day}</span><h3>Week {picked.finnish.week} · Finnish practice</h3><p>Vocabulary, grammar, listening, speaking, diary and spaced review.</p><button className="text-link" onClick={()=>onLearning('finnish',selected)}>Open Finnish plan & materials <BookOpen size={14}/></button></article>}
+       {picked.gis.map(t=><article key={t.id}><span className="eyebrow">GIS career · week {t.week}</span><h3>{t.block}</h3><p>{t.focus} · {t.output}</p><button className="text-link" onClick={()=>onLearning('gis',selected)}>Open GIS plan & materials <BookOpen size={14}/></button></article>)}
+       {picked.tasks.map(t=><article key={'task:'+t.id}><span className="eyebrow">Task · {t.priority}</span><h3>{t.done?'✓ ':''}{t.title}</h3><p>{t.done?'Completed':'Open'}</p></article>)}
+       {picked.sessions.map(x=><article key={'practice:'+x.id}><span className="eyebrow">Recorded practice</span><h3>{x.area} · {x.minutes} min</h3><p>{x.note||'Practice logged'}</p></article>)}
+       {picked.workouts.map(x=><article key={'workout:'+x.id}><span className="eyebrow">Training</span><h3>{x.type} · {x.minutes} min</h3><p>{x.note||`Effort ${x.rpe}/10`}</p></article>)}
+     </div>
+     {empty&&<p className="empty">{googleLoaded?'No plans or Google events for this day.':'No planner entries for this day.'}</p>}
+   </section>
+ </>;
 }
 
 export function TasksNotes({state:s,busy,date,change}:Props){
