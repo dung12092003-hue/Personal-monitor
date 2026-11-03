@@ -37,8 +37,8 @@ test('week averages exclude missing nights; schedule changes handle midnight and
 test('one restart applies the requested weeks, archives earlier progress and keeps later activity',()=>{
   const old=initialState();old.started='2026-09-10';
   old.sessions=[{id:'old',date:'2026-10-29',area:'Finnish',minutes:15,note:'Previous cycle'},
-    {id:'recent',date:'2026-10-31',area:'Python',minutes:20,note:'New cycle'}];
-  old.life.gratitude=[{date:'2026-10-30',note:'Yesterday'},{date:'2026-11-01',note:'Later'}];
+    {id:'recent',date:'2026-11-03',area:'Python',minutes:20,note:'New cycle'}];
+  old.life.gratitude=[{date:'2026-10-30',note:'Yesterday'},{date:'2026-11-04',note:'Later'}];
   old.growth.blocks=[{id:'future',date:'2026-11-04',title:'Practice',start:540,minutes:20,area:'GIS',done:false}];
   const snapshot=structuredClone(old), current=beginRequestedCycle(old);
   assert.deepEqual(old,snapshot);assert.equal(current.started,TRACKING_START);
@@ -56,9 +56,9 @@ test('one restart applies the requested weeks, archives earlier progress and kee
 
 test('editing a task in the new schedule preserves recent minutes already logged for its old task ID',()=>{
   const s=initialState(), key=studyData.gis.tasks[0].id;
-  const log={date:'2026-10-31',minutes:30,passiveMinutes:0,notes:'Existing',evidence:'',status:'done'};
+  const log={date:'2026-11-03',minutes:30,passiveMinutes:0,notes:'Existing',evidence:'',status:'done'};
   setStudyLog(s,key,log);const restarted=beginRequestedCycle(s);
-  setStudyLog(restarted,key,{...log,date:'2026-11-02',minutes:20});
+  setStudyLog(restarted,key,{...log,date:'2026-11-04',minutes:20});
   assert.deepEqual(restarted.sessions.map(s=>s.minutes),[30,20]);assert.equal(restarted.sessions[0].studyKey,undefined);
   assert.equal(restarted.trackingCycle.archive.study.logs[key].minutes,30);
   const later=beginRequestedCycle(stateSchema.parse(restarted));assert.equal(later.study.logs[key].minutes,20);
@@ -68,4 +68,43 @@ test('sleep entries and personal targets survive backups; duplicate wake dates a
   const s=beginRequestedCycle(initialState());s.sleep={target:465,nights:[night]};
   assert.deepEqual(readBackup(backupDocument(s)).sleep,s.sleep);
   s.sleep.nights.push({...night});assert.equal(stateSchema.safeParse(s).success,false);
+});
+
+test('correcting a saved October cycle keeps both archives and active entries across saves and restores',()=>{
+  const old=initialState();
+  const originalWorkbook=structuredClone(old.study);
+  const row={id:'before-october-cycle',area:'GIS',date:'2026-10-30',minutes:15,note:'Earlier work'};
+  old.trackingCycle={id:'restart-2026-10-31',date:'2026-10-31',archive:{
+    started:'2026-09-01',study:originalWorkbook,sessions:[row],checks:[],milestones:[],meals:[],workouts:[],
+    growth:{days:{},blocks:[],focus:[],reviews:{}},life:{gratitude:[],meditations:[],checkins:[],weights:[]},
+  }};
+  old.started='2026-10-31';
+  old.study.starts={finnish:'2026-10-24',gis:'2026-10-31'};
+  old.study.firstWeeks={finnish:2,gis:1};old.study.logs={};old.study.checks={};
+  const early='finnish-day-8', current='finnish-day-9';
+  const log={date:'2026-11-02',minutes:20,passiveMinutes:0,notes:'Earlier session',evidence:'',status:'done'};
+  setStudyLog(old,early,log);setStudyLog(old,current,{...log,date:'2026-11-03',notes:'Today'});
+  old.study.checks[early+'-anki']=true;old.study.checks[current+'-anki']=true;
+  old.study.cards={early:{last:'2026-11-02',next:'2026-11-03',stage:1},now:{last:'2026-11-03',next:'2026-11-04',stage:1}};
+  old.sleep={target:465,nights:[night,{...night,date:'2026-11-03'}]};
+  old.life.gratitude=[{date:'2026-11-02',note:'Yesterday'},{date:'2026-11-03',note:'Today'}];
+  const restored=readBackup(backupDocument(old)), updated=beginRequestedCycle(restored);
+  assert.equal(updated.started,'2026-11-03');
+  assert.deepEqual(updated.study.starts,{finnish:'2026-10-27',gis:'2026-11-03'});
+  assert.deepEqual(updated.trackingCycle.previous,restored.trackingCycle);
+  assert.deepEqual(updated.trackingCycle.previous.archive.sessions,[row]);
+  assert.deepEqual(updated.trackingCycle.archive.study,restored.study);
+  assert.deepEqual(updated.trackingCycle.archive.sessions.map(x=>x.studyKey),[early]);
+  assert.deepEqual(updated.trackingCycle.archive.sleepNights,[night]);
+  assert.deepEqual(updated.trackingCycle.archive.life.gratitude,[old.life.gratitude[0]]);
+  assert.deepEqual(updated.life.gratitude,[old.life.gratitude[1]]);
+  assert.deepEqual(updated.sleep,{target:465,nights:[old.sleep.nights[1]]});
+  assert.deepEqual(Object.keys(updated.study.logs),[current]);assert.deepEqual(updated.study.checks,{[current+'-anki']:true});
+  assert.deepEqual(updated.study.cards,{now:old.study.cards.now});
+  setStudyLog(updated,current,{...updated.study.logs[current],minutes:35});
+  assert.deepEqual(updated.sessions.map(x=>x.minutes),[35]);
+  const saved=readBackup(backupDocument(updated));
+  assert.deepEqual(saved,updated);assert.equal(beginRequestedCycle(saved),saved);
+  assert.equal(weekFor(saved.study.starts.finnish,'2026-11-09',24),2);
+  assert.equal(weekFor(saved.study.starts.gis,'2026-11-10',52),2);
 });
