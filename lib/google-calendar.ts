@@ -6,7 +6,7 @@ export const GOOGLE_CALENDAR_SCOPES=[
 ];
 export const validGoogleClientId=(value:string)=>/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(value);
 export type GoogleCalendar={id:string;summary:string;primary?:boolean};
-export type GoogleEvent={id:string;summary?:string;description?:string;location?:string;status?:string;start:{date?:string;dateTime?:string};end:{date?:string;dateTime?:string}};
+export type GoogleEvent={id:string;summary?:string;description?:string;location?:string;status?:string;transparency?:string;start:{date?:string;dateTime?:string};end:{date?:string;dateTime?:string}};
 export class GoogleCalendarError extends Error{constructor(message:string,public status:number){super(message);}}
 const dateKey=(value:number,timezone:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
 export function calendarDates(anchor:string,mode:'month'|'week'){return calendarDays(anchor,mode).filter((x):x is string=>Boolean(x));}
@@ -79,8 +79,9 @@ export async function fetchGoogleCalendars(token:string,signal?:AbortSignal){
 export async function fetchGoogleEvents(token:string,calendarId:string,anchor:string,mode:'month'|'week',timezone:string,signal?:AbortSignal){
  const days=calendarDates(anchor,mode),first=Date.parse(days[0]+'T00:00:00Z'),last=Date.parse(days.at(-1)+'T00:00:00Z');
  // Widen the query across UTC offsets; eventOnDay clips to the exact local dates.
- const params=new URLSearchParams({singleEvents:'true',orderBy:'startTime',showDeleted:'false',maxResults:'2500',timeMin:new Date(first-86400000).toISOString(),timeMax:new Date(last+2*86400000).toISOString(),timeZone:timezone,fields:'items(id,summary,description,location,status,start,end),nextPageToken'});
+ const params=new URLSearchParams({singleEvents:'true',orderBy:'startTime',showDeleted:'false',maxResults:'2500',timeMin:new Date(first-86400000).toISOString(),timeMax:new Date(last+2*86400000).toISOString(),timeZone:timezone,fields:'items(id,summary,description,location,status,transparency,start,end),nextPageToken'});
  const events=await allPages<GoogleEvent>(`calendars/${encodeURIComponent(calendarId)}/events`,params,token,signal);
  const formatter=localDays(timezone);
  return events.filter(event=>intersects(eventRange(event,formatter),days[0],days[days.length-1]));
 }
+

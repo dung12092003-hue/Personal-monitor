@@ -56,9 +56,10 @@ export function PlanReview({ state: s, busy, date, change }: Props) {
   async function saveBlock(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = event.currentTarget, f = new FormData(form), start = String(f.get('start')).split(':').map(Number);
     const parsed = blockSchema.safeParse({ id: editing || createId(), date: String(f.get('date')), title: String(f.get('title')).trim(),
-      start: start[0] * 60 + start[1], minutes: Number(f.get('minutes')), area: String(f.get('area')), done: block?.done || false });
+      start: start[0] * 60 + start[1], minutes: Number(f.get('minutes')), area: String(f.get('area')), done: block?.done || false, planner:block?.planner });
     setError(''); setNotice('');
     if (!parsed.success) { setError('Check the block details. A block must end before midnight.'); return; }
+    if (block?.planner && parsed.data.date !== block.date) { setError('Move a planned chore by changing its due date in Tasks & notes, then preview and save that day in Calendar.'); return; }
     if (overlaps(parsed.data, s.growth.blocks)) { setError('This overlaps another block. Choose a different time or edit that block first.'); return; }
     const ok = await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== parsed.data.id); d.growth.blocks.push(parsed.data); });
     if (ok) { setEditing(null); form.reset(); setPicked(parsed.data.date); setAnchor(monday(parsed.data.date)); setNotice('Block saved. Completing it will not automatically add practice minutes.'); }
@@ -81,12 +82,13 @@ export function PlanReview({ state: s, busy, date, change }: Props) {
       <div className="two-columns"><section className="card"><h2>{editing ? 'Adjust this block' : 'Protect a little time'}</h2>
         <form key={editing || picked} onSubmit={saveBlock}><fieldset className="form-fields" disabled={busy}>
           {field('A specific action', <input name="title" required maxLength={300} defaultValue={block?.title} placeholder="Build and explain one QGIS buffer"/>)}
-          <div className="form-grid">{field('Date', <input name="date" type="date" required defaultValue={block?.date || picked}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{[...learningAreas(s),'Life','Recovery'].map(a => <option key={a}>{a}</option>)}</select>)}</div>
+          <div className="form-grid">{field('Date', <input name="date" type="date" required readOnly={Boolean(block?.planner)} defaultValue={block?.date || picked}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{[...learningAreas(s),'Life','Recovery'].map(a => <option key={a}>{a}</option>)}</select>)}</div>
           <div className="form-grid">{field('Start time', <input name="start" type="time" required defaultValue={block ? clockTime(block.start) : '18:00'}/>)}{field('Minutes', <input name="minutes" type="number" required min={1} max={720} defaultValue={block?.minutes || 25}/>)}</div>
           {error && <p className="error" role="alert">{error}</p>}<button className="primary"><Plus size={16}/>{editing ? 'Save block' : 'Add block'}</button>
           {editing && <div className="button-row"><button type="button" className="secondary" onClick={async () => { if (await change(d => { const row = d.growth.blocks.find(b => b.id === editing); if (row) row.done = !row.done; })) setEditing(null); }}>{block?.done ? 'Reopen block' : 'Mark block done'}</button>
             <button type="button" className="danger-text" onClick={async () => { if (confirm('Delete this planned block?') && await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== editing); })) setEditing(null); }}><Trash2 size={16}/> Delete</button><button type="button" className="text-link" onClick={() => setEditing(null)}>Cancel edit</button></div>}
-          <p className="hint">Use Life for classes, meals, training or relationship time. Those blocks do not consume your learning capacity. Log actual practice separately or use the focus timer.</p>
+          <p className="hint">Use Life for classes, meals, training or relationship time. Those blocks do not consume your learning capacity. Log actual practice separately or use the focus timer. Blocks created by the day planner are replaced when you save a new day plan.</p>
+          {block?.planner && <p className="hint">To move a chore to another day, change its due date in Tasks & notes, then preview and save that day in Calendar.</p>}
         </fieldset></form></section><CapacityCard key={picked} state={s} busy={busy} date={picked} change={change}/></div></> : <div className="two-columns"><section className="card"><div className="section-head"><h2>A short, honest review.</h2><Target size={22}/></div>
       <form key={anchor} onSubmit={saveReview}><fieldset className="form-fields" disabled={busy}>
         {field('What worked? Name one concrete win.', <textarea name="wins" maxLength={2000} rows={3} defaultValue={review?.wins} placeholder="I opened QGIS twice, even during a busy week."/>)}
@@ -100,4 +102,5 @@ export function PlanReview({ state: s, busy, date, change }: Props) {
       </section></div>}
   </>;
 }
+
 
