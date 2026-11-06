@@ -2,7 +2,7 @@ import type {State} from './model';
 import {dayKey} from './model';
 import {clockTime} from './growth';
 import {eventOnDay,eventStartMinute,type GoogleEvent} from './google-calendar';
-import {defaultTaskPlanning,plannerSettingsSchema,type PlannerSettings} from './day-planner-schema';
+import {defaultTaskPlanning,plannerSettingsSchema,type PlannerSettings,type AiGuidance} from './day-planner-schema';
 export {defaultPlannerSettings,defaultTaskPlanning,plannerSettingsSchema,taskPlanningSchema} from './day-planner-schema';
 type Task=State['life']['tasks'][number];
 export type BusyWindow={id:string;title:string;start:number;end:number;location:string;source:'google'|'manual'};
@@ -32,7 +32,7 @@ export function plannerSignature(s:State,date:string,settings:PlannerSettings,bu
  let a=2166136261,b=5381;for(let i=0;i<input.length;i++){a=Math.imul(a^input.charCodeAt(i),16777619);b=Math.imul(b,33)^input.charCodeAt(i);}
  return `${(a>>>0).toString(16)}:${(b>>>0).toString(16)}:${input.length}`;
 }
-export function scheduleDay(tasks:Task[],settings:PlannerSettings,busy:BusyWindow[],saved:State['growth']['blocks']=[]):DayPlan{
+export function scheduleDay(tasks:Task[],settings:PlannerSettings,busy:BusyWindow[],saved:State['growth']['blocks']=[],ai?:AiGuidance):DayPlan{
  const {start,end,buffer}=settings,rows:PlannedRow[]=[],warnings:string[]=[],unscheduled:DayPlan['unscheduled']=[];
  let conflicts=false;
  if(!plannerSettingsSchema.safeParse(settings).success)return {rows:[],unscheduled:tasks.map(task=>({task,reason:'Invalid day preferences.'})),warnings:['Choose a valid start, finish and break duration.'],conflicts:true};
@@ -60,9 +60,11 @@ export function scheduleDay(tasks:Task[],settings:PlannerSettings,busy:BusyWindo
   while(pending.length&&at<gap.end){
    const options=pending.map((task,index)=>{
     const p=task.planning??defaultTaskPlanning(),same=Boolean(place(p.location)&&place(p.location)===lastPlace);
-    const travel=same?0:p.travel,[earliest,latest]=p.window==='morning'?[0,720]:p.window==='afternoon'?[720,1020]:p.window==='evening'?[1020,1440]:[0,1440];
+    const travel=same?0:p.travel,[windowStart,windowEnd]=p.window==='morning'?[0,720]:p.window==='afternoon'?[720,1020]:p.window==='evening'?[1020,1440]:[0,1440];
+    const advice=ai?.windows.find(w=>w.taskId===task.id),earliest=Math.max(windowStart,advice?.earliestStart??0),latest=Math.min(windowEnd,advice?.latestFinish??1440);
     const trip=Math.max(at,earliest-travel),finish=trip+travel+p.duration;
-    return {task,p,index,travel,trip,finish,latest,score:({high:3,medium:2,low:1}[task.priority])*100+(settings.groupLocations&&same?40:0)+(p.window!=='any'?10:0)-index/100};
+    const rank=ai?.order.indexOf(task.id)??-1;
+    return {task,p,index,travel,trip,finish,latest,score:(rank>=0?(ai!.order.length-rank)*1000:0)+({high:3,medium:2,low:1}[task.priority])*100+(settings.groupLocations&&same?40:0)+(p.window!=='any'?10:0)-index/100};
    }).filter(o=>o.finish<=Math.min(gap.end,o.latest));
    if(!options.length)break;
    const now=options.filter(o=>o.trip===at),earliest=Math.min(...options.map(o=>o.trip));
@@ -75,7 +77,7 @@ export function scheduleDay(tasks:Task[],settings:PlannerSettings,busy:BusyWindo
   }
   add('free',at,gap.end,'Open time');
  }
- for(const task of pending)unscheduled.push({task,reason:'No uninterrupted slot fits its duration, travel and preferred time of day.'});
+ for(const task of pending)unscheduled.push({task,reason:ai?'No uninterrupted slot fits its duration, travel, time preferences and AI timing constraints.':'No uninterrupted slot fits its duration, travel and preferred time of day.'});
  // Once the order is known, a fixed appointment already at the previous stop
  // needs no second trip. Reclaimed minutes remain open instead of moving tasks.
  for(const f of fixed){
@@ -93,11 +95,11 @@ export function scheduleDay(tasks:Task[],settings:PlannerSettings,busy:BusyWindo
  return {rows:rows.sort((a,b)=>a.start-b.start),unscheduled,warnings,conflicts};
 }
 /** Replace only this date's generated blocks. Manual plans are always retained. */
-export function applyDayPlan(s:State,date:string,plan:DayPlan,settings:PlannerSettings,signature:string,googleIncluded:boolean){
+export function applyDayPlan(s:State,date:string,plan:DayPlan,settings:PlannerSettings,signature:string,googleIncluded:boolean,ai?:AiGuidance){
  if(plan.conflicts)throw new Error('Resolve the fixed-time conflicts before saving.');
  s.growth.blocks=s.growth.blocks.filter(b=>b.date!==date||!b.planner);
  plan.rows.filter(r=>r.kind!=='free').forEach((r,i)=>s.growth.blocks.push({id:`dayplan:${date}:${i}`,date,title:r.title,start:r.start,minutes:r.end-r.start,area:r.kind==='break'?'Recovery':'Life',done:r.kind==='task'?Boolean(r.done):false,planner:{kind:r.kind as 'task'|'travel'|'break'|'buffer',...(r.taskId?{taskId:r.taskId}:{})}}));
- s.life.dayPlanner.days[date]={settings,signature,googleIncluded,generatedAt:new Date().toISOString()};
+ s.life.dayPlanner.days[date]={settings,signature,googleIncluded,generatedAt:new Date().toISOString(),...(ai?{ai}:{})};
 }
 /** Completion works from Today, Plan & review, Calendar and Tasks & notes. */
 export function reconcilePlannerTasks(next:State,previous:State){

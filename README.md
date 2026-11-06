@@ -23,13 +23,14 @@ This version runs with standard Next.js and does not require Cloudflare or ChatG
 | Learning | The original 24-week Finnish scope (with longer optional scopes), 52-week GIS plan, Python/spatial-analysis practice, vocabulary review, projects and evidence. |
 | Habits | Cues, tiny actions, optional standard versions, rewards and identity. Tiny and standard completions each count once. Habit reduction retains lapse history. |
 | Calendar / Tasks & notes | Dynamic month/week views, planned blocks, imported study-plan dates, tasks, training, practice and notes. |
-| Calendar → Plan my day | Arrange chores around existing blocks and loaded Google events, with manual travel times, priorities, fixed appointments, buffers, breaks and Notion Markdown export. |
+| Calendar → Plan my day | Arrange chores around existing blocks and loaded Google events, with manual travel times, priorities, fixed appointments, buffers, breaks, optional Groq AI suggestions and Notion Markdown export. |
 | Training & food / Wellbeing | Food and protein, training time/RPE, optional body measurements, mood, energy and stress. No new measurements are invented. |
 | Finance | EUR income/expenses, categories, a separate expense budget for each month and manually updated savings goals. |
 | Progress | Rolling practice and consistency comparisons, skill evidence, export and reviewed backup restore. |
 
 [docs/MODULE_MAP.md](docs/MODULE_MAP.md) explains the modules and their measurements.
 [docs/DAY_PLANNER.md](docs/DAY_PLANNER.md) explains daily chore planning and its current limits.
+[docs/GROQ_SETUP.md](docs/GROQ_SETUP.md) walks through enabling free-tier AI planning with a server-only Groq key in Vercel.
 
 ## Local development
 
