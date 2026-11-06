@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {areaSchema} from './learning';
+import {plannerSourceSchema} from './day-planner-schema';
 import type { State } from './model';
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v);
 const text = z.string().max(2000);
@@ -7,7 +8,7 @@ export const blockAreas = ['Finnish', 'Python', 'GIS', 'Spatial analysis', 'Life
 export const blockSchema = z.object({
   id: z.string().min(1).max(100), date: day, title: text.min(1),
   start: z.number().int().min(0).max(1439), minutes: z.number().int().min(1).max(720),
-  area: areaSchema, done: z.boolean(),
+  area: areaSchema, done: z.boolean(), planner: plannerSourceSchema.optional(),
 }).refine(b => b.start + b.minutes <= 1440, 'A block must finish within its calendar day.');
 export const growthSchema = z.object({
   days: z.record(day, z.object({
@@ -40,4 +41,5 @@ export function dayCapacity(s: State, date: string) {
   return { plan, planned, remaining: plan ? plan.capacity - planned : null };
 }
 export const clockTime = (minutes: number) => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+
 

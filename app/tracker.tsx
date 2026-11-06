@@ -15,6 +15,7 @@ import {beginRequestedCycle} from '../lib/tracking-cycle';
 import {learningAreas,validateNewTopic} from '../lib/learning';
 import { downloadBackup } from '../lib/backups';
 import StudyPlans,{PlanSummary} from './study-plans';
+import {reconcilePlannerTasks} from '../lib/day-planner';
 import {FocusTimer,LifeCalendar,TasksNotes} from './life-panels';
 import Wellbeing from './wellbeing-panel';
 import {useGoogleCalendar} from './use-google-calendar';
@@ -76,7 +77,7 @@ export default function Tracker({demo=false}:{demo?:boolean}){
  useEffect(()=>{load();const tick=setInterval(()=>setNow(Date.now()),30000);return ()=>clearInterval(tick);},[]);
  useEffect(()=>{if(modal){dialog.current?.showModal();}else dialog.current?.close();},[modal]);
  async function save(next:State){if(lock.current)return false;const checked=stateSchema.safeParse(next);if(!checked.success){setError('Please check your entry: '+checked.error.issues[0].message);return false;}next=checked.data;lock.current=true;setBusy(true);setError('');try{const data=await request({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:next,revision})}) as {revision:number};setNeedsSignIn(false);setS(next);setRevision(data.revision);setSaved(true);return true;}catch(e){setNeedsSignIn(e instanceof SignInRequiredError);setError((e as Error).message);return false;}finally{setBusy(false);lock.current=false;}}
- async function change(fn:(draft:State)=>void){if(!s)return false;const next=structuredClone(s);fn(next);return save(next);}
+ async function change(fn:(draft:State)=>void){if(!s)return false;const next=structuredClone(s);fn(next);reconcilePlannerTasks(next,s);return save(next);}
  function open(type:string,id?:string,area?:Area){setError('');setModal({type,id,area});}
  async function toggleHabit(id:string){await change(n=>{const i=n.checks.findIndex(c=>c.habit===id&&c.date===date);if(i>=0)n.checks.splice(i,1);else n.checks.push({habit:id,date});});}
  function exportData(){if(s)downloadBackup(s);}
@@ -163,4 +164,5 @@ export default function Tracker({demo=false}:{demo?:boolean}){
  <dialog ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)setModal(null);}} className="modal"><form key={`${modal?.type}-${modal?.id||'new'}`} onSubmit={submit}><div className="modal-head"><div><div className="eyebrow">ONE SMALL STEP</div><h2>{modal?modalTitles[modal.type]:''}</h2></div><button type="button" className="icon-button" aria-label="Close dialog" disabled={busy} onClick={()=>setModal(null)}><X size={22}/></button></div><fieldset disabled={busy} className="form-fields">{modalContent()}</fieldset>{error&&<div className="error" role="alert">{error}{needsSignIn?<>{signInLink}<small className="auth-note">Your last saved data is safe. Copy any unsaved form text before signing in.</small></>:<button type="button" disabled={busy} onClick={load}>Refresh saved data</button>}</div>}<div className="modal-footer">{modal?.id&&['session','workout','meal','habit','milestone','break'].includes(modal.type)&&<button type="button" className="danger-text" disabled={busy} onClick={()=>open('delete',`${modal.type}|${modal.id}`)}><Trash2 size={16}/>{modal.type==='habit'?'Archive':'Delete'}</button>}<button type="button" className="secondary" disabled={busy} onClick={()=>setModal(null)}>Cancel</button><button type="submit" className={modal?.type==='delete'?'danger':'primary'} disabled={busy}>{busy?'Saving…':modal?.type==='delete'?'Confirm':'Save changes'}{modal?.type!=='delete'&&<Check size={16}/>}</button></div></form></dialog>
  </div>;
 }
+
 
