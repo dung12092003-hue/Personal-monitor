@@ -65,10 +65,12 @@ type CalendarMode = 'month'|'week';
 const countLabel=(count:number,label:string)=>`${count} ${label}${count===1?'':'s'}`;
 type OpenStudy = (plan:'finnish'|'gis', date:string)=>void;
 
-export function LifeCalendar({state,busy,change,date,today,onLearning,connection}:Props&{onLearning:OpenStudy;connection:GoogleCalendarConnection}){
- const [mode,setMode]=useState<CalendarMode>('month');
- const [selected,setSelected]=useState(date||today);
- useEffect(()=>{if(date)setSelected(date);},[date]);
+export function LifeCalendar({state,busy,change,date,today,onLearning,connection,selectDate,dayTools,showDayPlanner=true,onEditBlock,onManageTasks}:Props&{onLearning:OpenStudy;connection:GoogleCalendarConnection;selectDate?:(date:string)=>void;dayTools?:React.ReactNode;showDayPlanner?:boolean;onEditBlock?:(id:string)=>void;onManageTasks?:()=>void}){
+ const [mode,setMode]=useState<CalendarMode>('week');
+ const [localDate,setLocalDate]=useState(date||today);
+ const selected=selectDate?date:localDate;
+ function setSelected(day:string){setLocalDate(day);selectDate?.(day);}
+ useEffect(()=>{if(date)setLocalDate(date);},[date]);
  const cells=calendarDays(selected,mode);
  const periodStart=cells.find((day):day is string=>day!==null)!;
  return <GoogleCalendarPanel state={state} busy={busy} change={change} connection={connection} periodStart={periodStart} mode={mode}>
@@ -82,14 +84,13 @@ export function LifeCalendar({state,busy,change,date,today,onLearning,connection
          <button className="secondary" onClick={()=>setSelected(today)}>Today</button>
        </div>
      </div>
-     <DayPlanner key={selected} state={state} date={selected} busy={busy} change={change} selectDay={setSelected} events={events} googleLoaded={loaded}/>
-     <CalendarSchedule state={state} cells={cells} mode={mode} today={today} selected={selected} selectDay={setSelected} onLearning={onLearning} events={events} googleLoaded={loaded}/>
+     <CalendarSchedule state={state} cells={cells} mode={mode} today={today} selected={selected} selectDay={setSelected} onLearning={onLearning} events={events} googleLoaded={loaded} busy={busy} change={change} onEditBlock={onEditBlock} onManageTasks={onManageTasks} dayTools={<>{dayTools}{showDayPlanner&&<DayPlanner key={selected} state={state} date={selected} busy={busy} change={change} selectDay={setSelected} events={events} googleLoaded={loaded}/>}</>}/>
    </>}
  </GoogleCalendarPanel>;
 }
 
-type ScheduleProps={state:State;cells:(string|null)[];mode:CalendarMode;today:string;selected:string;selectDay:(day:string)=>void;onLearning:OpenStudy;events:GoogleEvent[];googleLoaded:boolean};
-export function CalendarSchedule({state:s,cells,mode,today,selected,selectDay,onLearning,events,googleLoaded}:ScheduleProps){
+type ScheduleProps={state:State;cells:(string|null)[];mode:CalendarMode;today:string;selected:string;selectDay:(day:string)=>void;onLearning:OpenStudy;events:GoogleEvent[];googleLoaded:boolean;busy?:boolean;change?:Props['change'];onEditBlock?:(id:string)=>void;onManageTasks?:()=>void;dayTools?:React.ReactNode};
+export function CalendarSchedule({state:s,cells,mode,today,selected,selectDay,onLearning,events,googleLoaded,busy,change,onEditBlock,onManageTasks,dayTools}:ScheduleProps){
  const timezone=s.settings.timezone, googleDays=googleEventsByDay(events,cells,timezone);
  function daily(day:string){
    const fiDay=(Date.parse(day)-Date.parse(s.study.starts.finnish))/86400000+1;
@@ -106,7 +107,7 @@ export function CalendarSchedule({state:s,cells,mode,today,selected,selectDay,on
      {event.location&&<p className="preserve-text">{event.location}</p>}{event.description&&<details><summary>Event details</summary><p className="preserve-text">{event.description}</p></details>}
    </article>})),
    ...picked.blocks.map(block=>({minute:block.start,item:<article key={'block:'+block.id}><span className="eyebrow">Planned block · {block.area}</span>
-     <h3>{block.done?'✓ ':''}{block.title}</h3><p>{clockTime(block.start)} · {block.minutes} min · {block.done?'Marked done':'Planned'}</p></article>})),
+     <h3>{block.done?'✓ ':''}{block.title}</h3><p>{clockTime(block.start)} · {block.minutes} min · {block.done?'Marked done':'Planned'}</p><div className="button-row">{change&&<button className="text-link" disabled={busy} onClick={()=>change(d=>{const row=d.growth.blocks.find(b=>b.id===block.id);if(row)row.done=!row.done;})}>{block.done?'Reopen':'Complete'} block</button>}{onEditBlock&&<button className="text-link" onClick={()=>onEditBlock(block.id)}>Edit block</button>}</div></article>})),
  ].sort((a,b)=>a.minute-b.minute);
  const empty=!schedule.length&&!picked.finnish&&!picked.gis.length&&!picked.tasks.length&&!picked.sessions.length&&!picked.workouts.length;
  return <>
@@ -133,11 +134,12 @@ export function CalendarSchedule({state:s,cells,mode,today,selected,selectDay,on
    </section>
    <section className="card">
      <div className="section-head"><div><h2>{dateTitle(selected)}</h2><p>{habits.length} scheduled habits · {grateful?'Gratitude recorded':'No gratitude entry'} · {minutes} min meditation</p></div><CalendarDays size={22}/></div>
+     {dayTools}
      <div className="calendar-details">
        {schedule.map(row=>row.item)}
        {picked.finnish&&<article><span className="eyebrow">Finnish · day {picked.finnish.day}</span><h3>Week {picked.finnish.week} · Finnish practice</h3><p>Vocabulary, grammar, listening, speaking, diary and spaced review.</p><button className="text-link" onClick={()=>onLearning('finnish',selected)}>Open Finnish plan & materials <BookOpen size={14}/></button></article>}
        {picked.gis.map(t=><article key={t.id}><span className="eyebrow">GIS career · week {t.week}</span><h3>{t.block}</h3><p>{t.focus} · {t.output}</p><button className="text-link" onClick={()=>onLearning('gis',selected)}>Open GIS plan & materials <BookOpen size={14}/></button></article>)}
-       {picked.tasks.map(t=><article key={'task:'+t.id}><span className="eyebrow">Task · {t.priority}</span><h3>{t.done?'✓ ':''}{t.title}</h3><p>{t.done?'Completed':'Open'}</p></article>)}
+       {picked.tasks.map(t=><article key={'task:'+t.id}><span className="eyebrow">Task · {t.priority}</span><h3>{t.done?'✓ ':''}{t.title}</h3><p>{t.done?'Completed':'Open'}</p><div className="button-row">{change&&<button className="text-link" disabled={busy} onClick={()=>change(d=>{const row=d.life.tasks.find(task=>task.id===t.id);if(row)row.done=!row.done;})}>{t.done?'Reopen':'Complete'} task</button>}{onManageTasks&&<button className="text-link" onClick={onManageTasks}>Edit task</button>}</div></article>)}
        {picked.sessions.map(x=><article key={'practice:'+x.id}><span className="eyebrow">Recorded practice</span><h3>{x.area} · {x.minutes} min</h3><p>{x.note||'Practice logged'}</p></article>)}
        {picked.workouts.map(x=><article key={'workout:'+x.id}><span className="eyebrow">Training</span><h3>{x.type} · {x.minutes} min</h3><p>{x.note||`Effort ${x.rpe}/10`}</p></article>)}
      </div>

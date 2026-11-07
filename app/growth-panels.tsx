@@ -1,7 +1,7 @@
 'use client';
 import { createId } from '../lib/id';
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, BatteryMedium, CalendarRange, Check, Leaf, Plus, Target, Trash2 } from 'lucide-react';
+import { BatteryMedium, Check, Leaf, Plus, Target, Trash2 } from 'lucide-react';
 import { type State, dayKey, shift, range } from '../lib/model';
 import {learningAreas} from '../lib/learning';
 import { blockSchema, clockTime, dayCapacity, focusMinutes, monday, overlaps } from '../lib/growth';
@@ -46,61 +46,58 @@ export function CapacityCard({ state: s, busy, date, change }: Props) {
   </section>;
 }
 
-export function PlanReview({ state: s, busy, date, change }: Props) {
-  const [anchor, setAnchor] = useState(monday(date)), [picked, setPicked] = useState(date), [tab, setTab] = useState('Plan');
-  const [editing, setEditing] = useState<string | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const days = range(shift(anchor, 6), 7), blocks = s.growth.blocks.filter(b => days.includes(b.date));
-  const block = s.growth.blocks.find(b => b.id === editing), review = s.growth.reviews[anchor];
-  const recorded = s.sessions.filter(x => days.includes(x.date)).reduce((n, x) => n + x.minutes, 0);
-  function move(direction: number) { const next = shift(anchor, direction * 7); setAnchor(next); setPicked(next); setEditing(null); setNotice(''); }
+export function BlockEditor({ state: s, busy, date, change, editing, onDone }: Props & {editing?: string; onDone: (date: string) => void}) {
+  const [error, setError] = useState('');
+  const block = s.growth.blocks.find(b => b.id === editing);
   async function saveBlock(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = event.currentTarget, f = new FormData(form), start = String(f.get('start')).split(':').map(Number);
+    event.preventDefault(); const f = new FormData(event.currentTarget), start = String(f.get('start')).split(':').map(Number);
     const parsed = blockSchema.safeParse({ id: editing || createId(), date: String(f.get('date')), title: String(f.get('title')).trim(),
-      start: start[0] * 60 + start[1], minutes: Number(f.get('minutes')), area: String(f.get('area')), done: block?.done || false, planner:block?.planner });
-    setError(''); setNotice('');
+      start: start[0] * 60 + start[1], minutes: Number(f.get('minutes')), area: String(f.get('area')), done: block?.done || false, planner: block?.planner });
+    setError('');
     if (!parsed.success) { setError('Check the block details. A block must end before midnight.'); return; }
-    if (block?.planner && parsed.data.date !== block.date) { setError('Move a planned chore by changing its due date in Tasks & notes, then preview and save that day in Calendar.'); return; }
+    if (block?.planner && parsed.data.date !== block.date) { setError('Move this chore in Tasks & notes, then arrange the new day again.'); return; }
     if (overlaps(parsed.data, s.growth.blocks)) { setError('This overlaps another block. Choose a different time or edit that block first.'); return; }
-    const ok = await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== parsed.data.id); d.growth.blocks.push(parsed.data); });
-    if (ok) { setEditing(null); form.reset(); setPicked(parsed.data.date); setAnchor(monday(parsed.data.date)); setNotice('Block saved. Completing it will not automatically add practice minutes.'); }
+    if (await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== parsed.data.id); d.growth.blocks.push(parsed.data); })) onDone(parsed.data.date);
   }
+  return <section className="card planner-block-editor"><h2>{editing ? 'Adjust this block' : 'Add a time block'}</h2>
+    <form key={editing || date} onSubmit={saveBlock}><fieldset className="form-fields" disabled={busy}>
+      {field('A specific action', <input name="title" required maxLength={300} defaultValue={block?.title} placeholder="Build and explain one QGIS buffer"/>)}
+      <div className="form-grid">{field('Block date', <input name="date" type="date" required readOnly={Boolean(block?.planner)} defaultValue={block?.date || date}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{[...learningAreas(s),'Life','Recovery'].map(a => <option key={a}>{a}</option>)}</select>)}</div>
+      <div className="form-grid">{field('Start time', <input name="start" type="time" required defaultValue={block ? clockTime(block.start) : '18:00'}/>)}{field('Minutes', <input name="minutes" type="number" required min={1} max={720} defaultValue={block?.minutes || 25}/>)}</div>
+      {error && <p className="error" role="alert">{error}</p>}<button className="primary"><Plus size={16}/>{editing ? 'Save block' : 'Add block'}</button>
+      {editing && <div className="button-row"><button type="button" className="secondary" onClick={async () => { if (await change(d => { const row = d.growth.blocks.find(b => b.id === editing); if (row) row.done = !row.done; })) onDone(date); }}>{block?.done ? 'Reopen block' : 'Mark block done'}</button>
+        <button type="button" className="danger-text" onClick={async () => { if (confirm('Delete this planned block?') && await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== editing); })) onDone(date); }}><Trash2 size={16}/> Delete</button></div>}
+      <p className="hint">Life and Recovery blocks protect time without consuming your learning capacity. Completing a block does not log practice minutes.</p>
+      {block?.planner && <p className="hint">This block belongs to an arranged day. Saving a new day plan replaces it. Move the task’s due date in Tasks & notes to move it to another day.</p>}
+    </fieldset></form>
+  </section>;
+}
+
+export function WeeklyReview({ state: s, busy, date, change }: Props) {
+  const anchor = monday(date), days = range(shift(anchor, 6), 7);
+  const blocks = s.growth.blocks.filter(b => days.includes(b.date)), review = s.growth.reviews[anchor];
+  const recorded = s.sessions.filter(x => days.includes(x.date)).reduce((n, x) => n + x.minutes, 0);
+  const [notice, setNotice] = useState('');
   async function saveReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); const f = new FormData(event.currentTarget);
     if (await change(d => { d.growth.reviews[anchor] = { wins: String(f.get('wins')), friction: String(f.get('friction')), next: String(f.get('next')), updated: new Date().toISOString() }; })) setNotice('Weekly review saved.');
   }
-  return <><div className="view-toolbar"><div className="tabs">{['Plan', 'Review'].map(t => <button key={t} className={tab === t ? 'selected' : ''} onClick={() => { setTab(t); setNotice(''); }}>{t}</button>)}</div>
-    <div className="week-navigation"><button className="icon-button" aria-label="Previous week" onClick={() => move(-1)}><ArrowLeft size={18}/></button><strong>{dateLabel(anchor)} – {dateLabel(days[6])}</strong><button className="icon-button" aria-label="Next week" onClick={() => move(1)}><ArrowRight size={18}/></button></div></div>
-    <div className="stats-grid planner-stats"><section className="card stat"><span className="stat-label">Planned focus</span><strong>{focusMinutes(blocks)}<span> min</span></strong><small>Learning blocks, including completed blocks</small></section>
-      <section className="card stat"><span className="stat-label">Recorded practice</span><strong>{recorded}<span> min</span></strong><small>Actual practice logs for this calendar week</small></section>
-      <section className="card stat"><span className="stat-label">Recovery protected</span><strong>{blocks.filter(b => b.area === 'Recovery').reduce((n, b) => n + b.minutes, 0)}<span> min</span></strong><small>Time you deliberately left for rest</small></section></div>
+  return <div className="planner-review">
+    <div className="section-head"><div><h2>Review the week you actually had</h2><p>{dateLabel(anchor)} – {dateLabel(days[6])}</p></div><Target size={22}/></div>
+    <div className="planner-week-summary"><span><strong>{focusMinutes(blocks)}m</strong> planned focus</span><span><strong>{recorded}m</strong> recorded practice</span><span><strong>{blocks.filter(b => b.done).length}/{blocks.length}</strong> blocks complete</span><span><strong>{blocks.filter(b=>b.area==='Recovery').reduce((n,b)=>n+b.minutes,0)}m</strong> recovery protected</span></div>
     {notice && <p className="save-notice" role="status">{notice}</p>}
-    {tab === 'Plan' ? <><section className="card"><div className="section-head"><div><h2>Make room before adding more.</h2><p>Place classes and commitments first. Add a few realistic focus blocks and protect your recovery.</p></div><CalendarRange size={24}/></div>
-      <div className="planner-week">{days.map(day => { const rows = blocks.filter(b => b.date === day).sort((a, b) => a.start - b.start); const c = dayCapacity(s, day); return <section key={day} className={day === picked ? 'picked' : ''}>
-        <button className="planner-day" onClick={() => { setPicked(day); setEditing(null); }}><strong>{dateLabel(day)}</strong><small>{c.plan ? c.planned + '/' + c.plan.capacity + 'm focus' : 'No focus budget set'}</small></button>
-        {rows.map(b => <button className={'plan-block area-' + b.area.split(' ')[0].toLowerCase()} key={b.id} onClick={() => { setEditing(b.id); setPicked(day); }}><small>{clockTime(b.start)}–{clockTime(b.start + b.minutes)}</small><strong>{b.done ? '✓ ' : ''}{b.title}</strong><span>{b.area}</span></button>)}
-        {!rows.length && <p className="planner-empty">Room to breathe</p>}</section>; })}</div></section>
-      <div className="two-columns"><section className="card"><h2>{editing ? 'Adjust this block' : 'Protect a little time'}</h2>
-        <form key={editing || picked} onSubmit={saveBlock}><fieldset className="form-fields" disabled={busy}>
-          {field('A specific action', <input name="title" required maxLength={300} defaultValue={block?.title} placeholder="Build and explain one QGIS buffer"/>)}
-          <div className="form-grid">{field('Date', <input name="date" type="date" required readOnly={Boolean(block?.planner)} defaultValue={block?.date || picked}/>)}{field('Area', <select name="area" defaultValue={block?.area || 'Finnish'}>{[...learningAreas(s),'Life','Recovery'].map(a => <option key={a}>{a}</option>)}</select>)}</div>
-          <div className="form-grid">{field('Start time', <input name="start" type="time" required defaultValue={block ? clockTime(block.start) : '18:00'}/>)}{field('Minutes', <input name="minutes" type="number" required min={1} max={720} defaultValue={block?.minutes || 25}/>)}</div>
-          {error && <p className="error" role="alert">{error}</p>}<button className="primary"><Plus size={16}/>{editing ? 'Save block' : 'Add block'}</button>
-          {editing && <div className="button-row"><button type="button" className="secondary" onClick={async () => { if (await change(d => { const row = d.growth.blocks.find(b => b.id === editing); if (row) row.done = !row.done; })) setEditing(null); }}>{block?.done ? 'Reopen block' : 'Mark block done'}</button>
-            <button type="button" className="danger-text" onClick={async () => { if (confirm('Delete this planned block?') && await change(d => { d.growth.blocks = d.growth.blocks.filter(b => b.id !== editing); })) setEditing(null); }}><Trash2 size={16}/> Delete</button><button type="button" className="text-link" onClick={() => setEditing(null)}>Cancel edit</button></div>}
-          <p className="hint">Use Life for classes, meals, training or relationship time. Those blocks do not consume your learning capacity. Log actual practice separately or use the focus timer. Blocks created by the day planner are replaced when you save a new day plan.</p>
-          {block?.planner && <p className="hint">To move a chore to another day, change its due date in Tasks & notes, then preview and save that day in Calendar.</p>}
-        </fieldset></form></section><CapacityCard key={picked} state={s} busy={busy} date={picked} change={change}/></div></> : <div className="two-columns"><section className="card"><div className="section-head"><h2>A short, honest review.</h2><Target size={22}/></div>
+    <div className="two-columns"><section className="card"><h3>A short, honest reflection</h3>
       <form key={anchor} onSubmit={saveReview}><fieldset className="form-fields" disabled={busy}>
         {field('What worked? Name one concrete win.', <textarea name="wins" maxLength={2000} rows={3} defaultValue={review?.wins} placeholder="I opened QGIS twice, even during a busy week."/>)}
         {field('Where did friction show up?', <textarea name="friction" maxLength={2000} rows={3} defaultValue={review?.friction} placeholder="After badminton I was too tired for a long study block."/>)}
-        {field('One adjustment for next week', <textarea name="next" maxLength={2000} rows={3} defaultValue={review?.next} placeholder="Move Python to a lighter evening; keep Finnish to 10 minutes on sports days."/>)}
+        {field('One adjustment for next week', <textarea name="next" maxLength={2000} rows={3} defaultValue={review?.next} placeholder="Move Python to a lighter evening."/>)}
         <button className="primary"><Check size={16}/> Save weekly review</button>
-      </fieldset></form></section><section className="card"><h2>Evidence over a perfect score.</h2><div className="minimum-win"><Leaf size={20}/><p>Before opening your notes, try explaining one thing you learned. Then check your explanation and keep a small example in your learning evidence.</p></div>
-        <h3>Energy and practice this week</h3><div className="energy-table">{days.map(day => <div key={day}><span>{dateLabel(day)}</span><span>{s.life.checkins.find(c => c.date === day)?.energy ? 'Energy ' + s.life.checkins.find(c => c.date === day)!.energy + '/5' : 'No check-in'}</span><strong>{s.sessions.filter(x => x.date === day).reduce((n, x) => n + x.minutes, 0)}m</strong></div>)}</div>
-        <p className="hint">Energy is your own rating. These records help reflection; they do not establish why a good or difficult day happened.</p>
-        <p className="card-note">{blocks.filter(b => b.done).length} of {blocks.length} planned blocks marked done. This is separate from actual practice time and habit consistency.</p>
-      </section></div>}
-  </>;
+      </fieldset></form></section><section className="card"><h3>Energy and practice this week</h3>
+      <div className="energy-table">{days.map(day => <div key={day}><span>{dateLabel(day)}</span><span>{s.life.checkins.find(c => c.date === day)?.energy ? 'Energy ' + s.life.checkins.find(c => c.date === day)!.energy + '/5' : 'No check-in'}</span><strong>{s.sessions.filter(x => x.date === day).reduce((n, x) => n + x.minutes, 0)}m</strong></div>)}</div>
+      <p className="hint">Planned time and recorded practice are separate. Your energy ratings add context, without assuming what caused a good or difficult day.</p>
+    </section></div>
+  </div>;
 }
 
-
+// Kept for callers outside the unified workspace.
+export const PlanReview = WeeklyReview;

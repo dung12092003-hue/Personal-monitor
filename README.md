@@ -7,24 +7,36 @@ The existing dark navy interface and Finnish/GIS study-plan data are retained.
 
 1. Read [DEPLOY.md](DEPLOY.md) to set up **Vercel + Supabase**.
 2. Open the deployed website and sign in with your owner account.
-3. If you have activity in the previous tracker, use **Progress → Choose backup** to restore its JSON export.
-4. Use **Today** for a compact view of practice, habits and tasks; **Plan & review** for your calendar week.
-5. Use **Progress** for learning targets and habit trends. Expand its history or backup sections when needed; other modules live under **More tools** in the sidebar.
+3. If you have activity in the previous tracker, use **Learning & growth → Progress → Backup & restore** to restore its JSON export.
+4. Use **Today** for a compact view of practice, habits and tasks; **Planner** for your calendar, tasks and weekly review.
+5. Use **Progress** for learning targets and habit trends. Expand its history or backup sections when needed; related sections stay visible within five workspaces: Today, Planner, Learning & growth, Health, and Money.
 
 GitHub stores the source. Vercel runs the website. Supabase handles sign-in and your account's data.
 This version runs with standard Next.js and does not require Cloudflare or ChatGPT sign-in.
 
 ## What you can use
 
+Your workspace has five places, with related sections visible together:
+
+| Workspace | What belongs here |
+| --- | --- |
+| Today | Quick check-ins and a summary of your progress. |
+| Planner | One calendar, tasks and notes, time blocks, day priorities and weekly review. |
+| Learning & growth | Progress, study plans and skills, focus timer, and career. |
+| Health | A shared overview of habits, sleep and wellbeing, movement, and nutrition. |
+| Money | Transactions, budgets and savings goals. |
+
+Detailed capabilities:
+
 | Area | Behavior |
 | --- | --- |
 | Today | Recent practice, scheduled habit consistency, current milestones, a daily practice chart, and quick habit/task completion. Log practice only when you need to. |
-| Plan & review | A Monday–Sunday planner, time overlap checks, Life/Recovery blocks, capacity feedback and saved weekly reviews. |
+| Planner | One shared week/month calendar with tasks, editable time blocks, day capacity, Google events, daily task arrangement and a review of the selected week. |
 | Focus | A persistent timer, a planned duration, distraction marks and a reflection. Actual completed minutes go to practice history. |
 | Learning | The original 24-week Finnish scope (with longer optional scopes), 52-week GIS plan, Python/spatial-analysis practice, vocabulary review, projects and evidence. |
 | Habits | Cues, tiny actions, optional standard versions, rewards and identity. Tiny and standard completions each count once. Habit reduction retains lapse history. |
-| Calendar / Tasks & notes | Dynamic month/week views, planned blocks, imported study-plan dates, tasks, training, practice and notes. |
-| Calendar → Plan my day | Arrange chores around existing blocks and loaded Google events, with manual travel times, priorities, fixed appointments, buffers, breaks, optional Groq AI suggestions and Notion Markdown export. |
+| Planner → Tasks & notes | Dynamic month/week views, planned blocks, imported study-plan dates, tasks, training, practice and notes. |
+| Planner → Schedule → Arrange my tasks | Arrange chores around existing blocks and loaded Google events, with manual travel times, priorities, fixed appointments, buffers, breaks, optional Groq AI suggestions and Notion Markdown export. |
 | Training & food / Wellbeing | Food and protein, training time/RPE, optional body measurements, mood, energy and stress. No new measurements are invented. |
 | Finance | EUR income/expenses, categories, a separate expense budget for each month and manually updated savings goals. |
 | Progress | Rolling practice and consistency summaries, learning targets, an interactive habit heatmap, and expandable history, study plans, calculations and backup tools. |

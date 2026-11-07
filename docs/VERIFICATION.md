@@ -49,3 +49,17 @@ The 76 existing tests, TypeScript checks, and optimized production build passed.
 - Observed no uncaught browser errors.
 
 Browser QA used `npm run dev -- --webpack --port 3000` and the `localhost` hostname. A prior development HMR connection using `127.0.0.1` failed to hydrate. These checks do not validate Supabase account sign-in or cross-device sync.
+
+## Unified workspaces — 7 November 2026
+
+Five visible workspaces replace the previous primary/More tools navigation: Today, Planner, Learning & growth, Health, and Money. Related sections remain visible within each workspace. Planner uses one controlled calendar date for its schedule, new tasks, capacity, time blocks and Monday-based weekly review. Health brings existing daily routine, sleep, movement and meal-plan records into one overview. Account data schemas are unchanged.
+
+Validation: the optimized production build and TypeScript checks passed; 79 tests passed, including legacy destination routing, planning-to-tracking date boundaries, and selected-week review calculations. Browser checks with synthetic demo data verified:
+
+- One calendar, future block creation/editing, and task completion reflected in the same agenda.
+- Weekly review uses the selected calendar week and persists alongside blocks through reload.
+- Leaving a future Planner date resets activity tracking to today.
+- Health habit completion and undo, all original features through the five workspaces, and desktop/mobile navigation.
+- No uncaught browser errors or horizontal document overflow at 390 px.
+
+Google authorization and real Supabase synchronization require the owner's connected services and were not exercised by these demo checks.
