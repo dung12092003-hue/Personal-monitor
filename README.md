@@ -8,7 +8,8 @@ The existing dark navy interface and Finnish/GIS study-plan data are retained.
 1. Read [DEPLOY.md](DEPLOY.md) to set up **Vercel + Supabase**.
 2. Open the deployed website and sign in with your owner account.
 3. If you have activity in the previous tracker, use **Progress → Choose backup** to restore its JSON export.
-4. Use **Today** for a realistic daily plan; **Plan & review** for your calendar week.
+4. Use **Today** for a compact view of practice, habits and tasks; **Plan & review** for your calendar week.
+5. Use **Progress** for learning targets and habit trends. Expand its history or backup sections when needed; other modules live under **More tools** in the sidebar.
 
 GitHub stores the source. Vercel runs the website. Supabase handles sign-in and your account's data.
 This version runs with standard Next.js and does not require Cloudflare or ChatGPT sign-in.
@@ -17,7 +18,7 @@ This version runs with standard Next.js and does not require Cloudflare or ChatG
 
 | Area | Behavior |
 | --- | --- |
-| Today | Available focus minutes, up to three outcomes, a minimum version for difficult days, today's blocks and habits. |
+| Today | Recent practice, scheduled habit consistency, current milestones, a daily practice chart, and quick habit/task completion. Log practice only when you need to. |
 | Plan & review | A Monday–Sunday planner, time overlap checks, Life/Recovery blocks, capacity feedback and saved weekly reviews. |
 | Focus | A persistent timer, a planned duration, distraction marks and a reflection. Actual completed minutes go to practice history. |
 | Learning | The original 24-week Finnish scope (with longer optional scopes), 52-week GIS plan, Python/spatial-analysis practice, vocabulary review, projects and evidence. |
@@ -26,7 +27,7 @@ This version runs with standard Next.js and does not require Cloudflare or ChatG
 | Calendar → Plan my day | Arrange chores around existing blocks and loaded Google events, with manual travel times, priorities, fixed appointments, buffers, breaks, optional Groq AI suggestions and Notion Markdown export. |
 | Training & food / Wellbeing | Food and protein, training time/RPE, optional body measurements, mood, energy and stress. No new measurements are invented. |
 | Finance | EUR income/expenses, categories, a separate expense budget for each month and manually updated savings goals. |
-| Progress | Rolling practice and consistency comparisons, skill evidence, export and reviewed backup restore. |
+| Progress | Rolling practice and consistency summaries, learning targets, an interactive habit heatmap, and expandable history, study plans, calculations and backup tools. |
 
 [docs/MODULE_MAP.md](docs/MODULE_MAP.md) explains the modules and their measurements.
 [docs/DAY_PLANNER.md](docs/DAY_PLANNER.md) explains daily chore planning and its current limits.

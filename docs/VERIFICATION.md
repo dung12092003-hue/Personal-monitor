@@ -32,3 +32,20 @@ The browser preview uses separate local test records, not a Supabase account.
 Your Supabase project, owner account and Vercel deployment were not provisioned in this session.
 Real sign-in persistence, cookie refresh and synchronization between physical devices must be confirmed after following `DEPLOY.md`.
 Physical iPhone/iPad and Safari testing was not available. Browser frame checks verify responsive layout, not every device-specific behavior.
+
+## Compact dashboard redesign — 7 November 2026
+
+The Today and Progress views use the existing account state and revision-checked save path. No data migration was added. Navigation highlights four main destinations and keeps the other nine under More tools. The full focus form lives in Focus, with a running-session shortcut available elsewhere.
+
+The 76 existing tests, TypeScript checks, and optimized production build passed. Chromium browser checks used isolated synthetic records on the development-only `/demo` route:
+
+- Verified 20 minutes of practice, then logged 15 more; the 35-minute total survived reload.
+- Completed and undid a scheduled habit, verifying stored records after each action.
+- Changed the selected date and checked recalculated summaries.
+- Opened Progress history, calculation and backup disclosures.
+- Reached all 13 navigation destinations.
+- Checked desktop (1440 px) and mobile (390 px) layouts without horizontal overflow.
+- Used keyboard Enter for More tools and Escape for the mobile drawer.
+- Observed no uncaught browser errors.
+
+Browser QA used `npm run dev -- --webpack --port 3000` and the `localhost` hostname. A prior development HMR connection using `127.0.0.1` failed to hydrate. These checks do not validate Supabase account sign-in or cross-device sync.
