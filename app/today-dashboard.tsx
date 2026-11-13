@@ -1,5 +1,10 @@
 'use client';
 
+import {GardenSpotlight} from '../components/ui/garden-spotlight';
+import NumberFlow from '@number-flow/react';
+import {DotPattern} from '../components/ui/dot-pattern';
+import {Button} from '../components/ui/button';
+import {Hint} from '../components/workspace-tools';
 import { useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, CircleCheck, Clock3, Leaf, Plus, Target } from 'lucide-react';
 import { planned, range, rate, type State } from '../lib/model';
@@ -49,28 +54,29 @@ export default function TodayDashboard({ state, date, today, busy, change, onNav
   return <div className="today-dashboard">
     <span className="td-sr-only" role="status" aria-live="polite">{announcement}</span>
     <section className="td-intention" aria-labelledby="td-intention-title">
-      <div className="td-intention-icon"><Leaf size={24} aria-hidden="true" /></div>
+      <GardenSpotlight/><div className="studio-dots"><DotPattern width={22} height={22}/></div><div className="studio-garden" aria-hidden="true"><div className="garden-orbit"/><Leaf size={100} strokeWidth={.7}/><span>GROW AT YOUR OWN PACE</span></div>
       <div className="td-intention-copy">
         <span className="td-kicker">ONE SMALL STEP</span>
-        <h2 id="td-intention-title">A little practice. A little progress.</h2>
+        <h2 id="td-intention-title">Small steps.
+A life that feels like you.</h2>
         <p>{date === today ? 'Start where you are. One meaningful action is enough to begin.' : `You’re looking back at ${date}. Your records stay yours to update.`}</p>
       </div>
-      <button className="td-primary" disabled={busy} onClick={onLogPractice}><Plus size={17} aria-hidden="true" /> Log practice</button>
+      <Button className="td-primary" disabled={busy} onClick={onLogPractice}><Plus size={17} aria-hidden="true" /> Log practice</Button>
     </section>
 
     <div className="td-period"><span>Your last {days.length} {days.length === 1 ? 'day' : 'days'}</span><span>Ending {date}</span></div>
     <div className="td-metrics">
       <button className="td-metric" onClick={() => onNavigate('Learning')}>
         <span className="td-metric-label"><Clock3 size={16} aria-hidden="true" /> Learning time <ArrowRight size={14} aria-hidden="true" /></span>
-        <strong>{formatMinutes(minutes)}</strong><span>{sessions.length} recorded {sessions.length === 1 ? 'session' : 'sessions'}</span>
+        <strong><NumberFlow value={minutes}/><small> min</small></strong><span>{sessions.length} recorded {sessions.length === 1 ? 'session' : 'sessions'}</span>
       </button>
       <button className="td-metric" onClick={() => onNavigate('Habits')}>
         <span className="td-metric-label"><CircleCheck size={16} aria-hidden="true" /> Habit consistency <ArrowRight size={14} aria-hidden="true" /></span>
-        <strong>{consistency.pct === null ? '—' : `${consistency.pct}%`}</strong><span>{consistency.due ? `${consistency.done} of ${consistency.due} scheduled actions` : 'No habits scheduled in this period'}</span>
+        <strong>{consistency.pct === null ? '—' : <NumberFlow value={consistency.pct} suffix="%"/>}</strong><span>{consistency.due ? `${consistency.done} of ${consistency.due} scheduled actions` : 'No habits scheduled in this period'}</span>
       </button>
       <button className="td-metric" onClick={() => onNavigate('Progress')}>
         <span className="td-metric-label"><Target size={16} aria-hidden="true" /> Skills demonstrated <ArrowRight size={14} aria-hidden="true" /></span>
-        <strong>{milestones}<small> / {state.milestones.length}</small></strong><span>Milestones · current status</span>
+        <strong><NumberFlow value={milestones}/><small> / {state.milestones.length}</small></strong><span>Milestones · current status</span>
       </button>
     </div>
 
@@ -89,7 +95,7 @@ export default function TodayDashboard({ state, date, today, busy, change, onNav
       </section>
 
       <section className="td-panel" aria-labelledby="td-rhythm-title">
-        <div className="td-panel-head"><div><h2 id="td-rhythm-title">Your practice rhythm</h2><p>{activeDays ? `You made time to learn on ${activeDays} of ${days.length} days.` : 'Your first session starts the story.'}</p></div><BookOpen size={19} aria-hidden="true" /></div>
+        <div className="td-panel-head"><div><h2 id="td-rhythm-title">Your practice rhythm</h2><p>{activeDays ? `You made time to learn on ${activeDays} of ${days.length} days.` : 'Your first session starts the story.'}</p></div><Hint label="Only recorded practice is counted here."><button className="icon-button" aria-label="About your practice rhythm"><BookOpen size={19}/></button></Hint></div>
         <div className="td-chart" role="list" aria-label="Daily recorded learning minutes">
           {dailyMinutes.map(item => <div key={item.day} className={`td-chart-day ${item.day === date ? 'td-selected-day' : ''}`} role="listitem" aria-label={`${item.day}: ${item.minutes} minutes`}>
             <span className="td-chart-value" aria-hidden="true">{item.minutes ? `${item.minutes}m` : '—'}</span>
