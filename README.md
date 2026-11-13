@@ -96,3 +96,7 @@ Unused template UI components and the old Vinext/Cloudflare, D1, connector and i
 No active tracker screen depended on those components. Generated build output and dependencies are excluded.
 `npm run source:zip` produces a source archive in `artifacts/` (requires Python 3).
 
+
+## Everyday Studio design
+
+The full interface uses a shared warm-paper and forest-green system, with accessible dialogs, command search, mobile drawers, save notifications, and animated totals. See [the design system and library map](docs/DESIGN_SYSTEM.md) for source attribution and component usage. Includes components from [Rare UI](https://rareui.com), [Beautiful UI](https://www.beautifului.dev/), [Magic UI](https://magicui.design/), [shadcn/ui](https://ui.shadcn.com/) and a [Kokonut UI pattern featured on 21st.dev](https://21st.dev/community/kokonutd).
