@@ -1,4 +1,6 @@
 'use client';
+import {PlannerPrompt} from '../components/ui/planner-prompt';
+import {AiStatus} from '../components/ui/ai-status';
 import React,{useEffect,useRef,useState} from 'react';
 import {Check,Clock,MapPin,Plus,Sparkles,Download,Pencil,Trash2} from 'lucide-react';
 import type {State} from '../lib/model';
@@ -88,10 +90,10 @@ export default function DayPlanner({state:s,date,busy,events,googleLoaded,select
   </div><label className="planner-checkbox"><input type="checkbox" checked={settings.groupLocations} onChange={e=>setSettings({...settings,groupLocations:e.target.checked})}/>Group nearby tasks at the same location when priorities allow</label><p className="hint">Preferences save with the timetable. Breaks go between flexible tasks; long tasks are not split.</p></fieldset></details>
   <section className="planner-ai" aria-label="AI planning">
    <div className="section-head"><div><h3>Give your day a little direction</h3><p>Add your tasks below, then tell AI how to arrange them.</p></div><span className="tiny-pill">Groq AI</span></div>
-   {field('Instructions for the listed tasks',<textarea rows={3} maxLength={1000} value={instructions} onChange={e=>setInstructions(e.target.value)} placeholder="Study physics before lunch. Do groceries in the afternoon and leave my evening free."/>)}
+   <PlannerPrompt value={instructions} onChange={setInstructions} onSend={makeAiPreview} loading={aiLoading} disabled={busy||aiLoading||aiStatus!=='ready'||!instructions.trim()||!tasks.some(t=>!t.done&&(t.planning?.fixed??null)===null)}/>
    <p className="hint">Plan with AI sends these instructions, unfinished task names, locations, durations, priorities, day preferences and busy time ranges to Groq. Calendar event titles, task notes and the rest of your account are excluded. AI can reorder flexible tasks and suggest time constraints; fixed times and travel estimates remain unchanged.</p>
-   <div className="button-row"><button className="primary" disabled={busy||aiLoading||aiStatus!=='ready'||!instructions.trim()||!tasks.some(t=>!t.done&&(t.planning?.fixed??null)===null)} onClick={makeAiPreview}><Sparkles size={16}/>{aiLoading?'Planning with AI…':'Plan with AI'}</button><button className="text-link" disabled={aiLoading||aiStatus==='checking'} onClick={checkAi}>Check AI setup</button></div>
-   <p className="hint" role="status">{aiStatusMessage}</p>
+   <div className="button-row"><button className="text-link" disabled={aiLoading||aiStatus==='checking'} onClick={checkAi}>Check AI setup</button></div>
+   <div className="planner-ai-status" role="status"><AiStatus state={aiLoading?'thinking':aiStatus==='ready'?'done':aiStatus==='checking'?'researching':'error'} label={aiLoading?'Organising your day…':aiStatusMessage} timer={aiLoading}/></div>
    <details><summary>Set up free AI access</summary><p className="hint">Create a Groq API key and keep the account on its Free plan. In Vercel → your project → Settings → Environment Variables, add GROQ_API_KEY with type Secret for Production, then redeploy. Add Preview too if you want to test a branch deployment. Never put the key in a task or in a public variable. Free quota and limits are controlled by your Groq account.</p><a className="text-link" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Open Groq API keys</a></details>
   </section>
   {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="save-notice" role="status">{notice}</p>}
